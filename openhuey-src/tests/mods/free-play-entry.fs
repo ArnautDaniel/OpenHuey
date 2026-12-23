@@ -4,9 +4,12 @@
 IN: test-free-play-entry
 USING: tester engine game-state actors messages opening ;
 
+\ (a European disc's library: LANGUAGE too - scripts/languages.fs)
+: lang ( -- n )  languages:languages? 1 and ;
+
 testing the mod on, its entry added by the hook, before QUIT
 T{ s" free-play-entry" mod-on? -> -1 }T
-T{ entries!  #items  #items 1- entry  #items 2 - entry -> 6 e-quit e-mod }T
+T{ entries!  #items lang -  #items 1- entry  #items 2 - entry -> 6 e-quit e-mod }T
 T{ #items 2 - item s" FREE PLAY" compare -> 0 }T
 testing picking it runs the mod's word; the game's entries as before
 T{ mod-picks @  ' free-play-entry:roam = -> -1 }T

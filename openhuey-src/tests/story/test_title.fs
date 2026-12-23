@@ -8,12 +8,15 @@ USING: tester engine game-state actors messages keys facts flag-names room-names
 
 : tap ( key -- )  dup true key-hold  game-tick  false key-hold  game-tick ;
 : menu@ ( xt -- x )  game:subscreen enter  execute  leave-actor ;
+\ (a European disc's library: LANGUAGE too, after PC SETTINGS - scripts/languages.fs)
+: lang ( -- n )  languages:languages? 1 and ;
 20 run-frames
 
 testing the entries: four, and quit; with the first clear three more (hard mode, extras, the mini-game)
-T{ entries!  #items  3 entry  4 entry  -> 5 e-settings e-quit }T
+T{ entries!  #items lang -  3 entry  4 lang + entry  -> 5 e-settings e-quit }T
+T{ 4 entry e-language =  languages:languages? = -> -1 }T
 0 resident-flag-set
-T{ entries!  #items  4 entry  5 entry  6 entry  7 entry -> 8 e-hard e-extras e-mini e-quit }T
+T{ entries!  #items lang -  4 lang + entry  5 lang + entry  6 lang + entry  7 lang + entry -> 8 e-hard e-extras e-mini e-quit }T
 testing no MODS entry without mods (the tests see none in mods/)
 T{ mods-menu-count -> 0 }T
 
