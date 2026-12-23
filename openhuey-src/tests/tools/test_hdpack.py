@@ -31,6 +31,17 @@ class Hashes(unittest.TestCase):
             self.assertEqual(sorted(order), list(range(len(order))))
 
 
+class Grain(unittest.TestCase):
+    def test_put_back(self):
+        """a rough texture wiped flat gets its own detail back; one that kept it isn't touched"""
+        rough = np.random.default_rng(1).integers(60, 180, (64, 64, 3), np.uint8)
+        original = hdpack.Image.fromarray(rough)
+        flat = hdpack.Image.fromarray(np.full((256, 256, 3), 120, np.uint8))
+        sharp = original.resize((256, 256), hdpack.Image.NEAREST)
+        self.assertGreater(np.asarray(hdpack.with_grain(flat, original), np.float32).std(), 15)
+        self.assertEqual(hdpack.with_grain(sharp, original).tobytes(), sharp.tobytes())
+
+
 class Bank(unittest.TestCase):
     def test_textures(self):
         """a bank of one 32 x 16 texture of 256 colours, its palette in the PS2's order"""

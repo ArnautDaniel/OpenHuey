@@ -100,6 +100,8 @@ venv/bin/python -I tools/hdpack.py <disc.iso> <library> <pack>/SLUS-21075/replac
 `--max N` sets the largest a texture is written (default 2048 a side: 8x a room's 256).
 `--leave NAME` leaves out a picture by the start of its file's name (one its upscaler spoiled: the
 report says which picture each texture has), so the game's own texture stays; again for each.
+Upscalers wipe the grain off gravel, grass and rough plaster: in the rooms' textures the tool puts
+the original's back where a picture has lost it (`--no-grain`: as the pack has them).
 
 The best start for any of these: import a disc (`openhuey --import disc.iso`), open the file in the
 library, copy it into the mod at the same path, change it. For glTF, keep what Blender or another

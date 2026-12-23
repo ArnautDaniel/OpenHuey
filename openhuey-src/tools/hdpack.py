@@ -23,7 +23,12 @@ Alpha: PCSX2's pictures keep the PS2's (0..128 opaque), but a pack's editors oft
 0..255 or opaque throughout. Each picture's alpha is compared with the texture's, at both scales:
 the nearer is used, and when neither is near, the texture's own, enlarged.
 
-usage: hdpack.py <disc> <library> <pack folder> <mod folder> [--max N] [--leave NAME ...]
+Grain: upscalers take gravel, grass and rough plaster for noise and wipe it off. In the rooms'
+textures, where a picture has lost the texture's fine detail, what it lost is put back over it -
+as sharp there as the original, no more. The models' are left as the pack has them (a face made
+smooth on purpose looks the same to this).
+
+usage: hdpack.py <disc> <library> <pack folder> <mod folder> [--max N] [--leave NAME ...] [--no-grain]
   disc         the disc image (.iso) the library was imported from, or its DATA.CVM
   library      OpenHuey's library (the folder holding data/), its textures converted
   pack folder  the pack's (searched for .dds / .png under it; nothing in it is run)
@@ -32,6 +37,7 @@ usage: hdpack.py <disc> <library> <pack folder> <mod folder> [--max N] [--leave 
   --max N      the largest a texture is written, a side (default 2048: 8x a 256 texture)
   --leave NAME a picture not to use, by the start of its file's name (one an upscaler spoiled:
                hdpack-report.txt has each texture's); again for each
+  --no-grain   the rooms' textures as the pack has them too
 
 Needs Pillow and numpy (pip install pillow numpy). Run it with python3 -I."""
 import os
@@ -411,9 +417,33 @@ def missing(hd, original):
     return (flat & detail & (difference(hd, original) > SAME)).mean()
 
 
+def around(a, r):
+    """each point's mean over the 2r + 1 squared round it (its edges' own values past them)"""
+    for axis in (0, 1):
+        n = a.shape[axis]
+        sums = np.pad(a, [(r + 1, r) if i == axis else (0, 0) for i in range(a.ndim)], mode='edge').cumsum(axis, dtype=np.float64)
+        a = (np.take(sums, range(2 * r + 1, 2 * r + 1 + n), axis) - np.take(sums, range(n), axis)) / (2 * r + 1)
+    return a
+
+
+def with_grain(hd, original):
+    """the picture (its RGB) with the texture's fine detail back where it has lost it"""
+    def detail(a):                # how much a point's surroundings vary, finely
+        return np.sqrt(np.maximum(around((a - around(a, 3)) ** 2, 4).mean(axis=2), 0))
+    had = np.asarray(original.convert('RGB'), np.float32)
+    has = np.asarray(hd.convert('RGB').resize(original.size, Image.BOX), np.float32)
+    of = detail(had)
+    kept = detail(has) / np.maximum(of, 1)
+    # all of it back where under 0.3 of the detail is kept, none over 0.75, nor where there was none
+    back = around(np.clip((0.75 - kept) / 0.45, 0, 1) * (of > 4), 3)
+    lost = ((had - has) * back[..., None]).astype(np.float32)
+    lost = np.stack([np.asarray(Image.fromarray(lost[..., c]).resize(hd.size, Image.BICUBIC)) for c in range(3)], axis=2)
+    return Image.fromarray(np.clip(np.asarray(hd.convert('RGB'), np.float32) + lost + 0.5, 0, 255).astype(np.uint8))
+
+
 def write_one(job):
     """the picture written for the first of `places`, the others linked: (scale, '') or (0, why not)"""
-    lib, mod, (path, pw, ph), biggest, w, h, sure, places = job
+    lib, mod, (path, pw, ph), biggest, w, h, sure, grain, places = job
     paths = [os.path.join('data', bank + '.texbank', name) for bank, name in places]
     original = Image.open(os.path.join(lib, paths[0])).convert('RGBA')
     try:
@@ -430,6 +460,8 @@ def write_one(job):
     if im.size != (w * scale, h * scale):
         im = im.resize((w * scale, h * scale), Image.LANCZOS)
     alpha = alpha_for(im, original)
+    if grain:
+        im = with_grain(im, original)
     im.putalpha(alpha if alpha is not None else original.getchannel('A').resize(im.size, Image.LANCZOS))
     out = [os.path.join(mod, 'library', p) for p in paths]
     for p in out:
@@ -444,13 +476,15 @@ def write_one(job):
 
 
 def main(argv):
-    args, biggest, leave = [], 2048, []
+    args, biggest, leave, grain = [], 2048, [], True
     it = iter(argv)
     for a in it:
         if a == '--max':
             biggest = int(next(it))
         elif a == '--leave':
             leave.append(next(it).lower())
+        elif a == '--no-grain':
+            grain = False
         else:
             args.append(a)
     if len(args) != 4:
@@ -471,13 +505,13 @@ def main(argv):
     # a job a different picture and original (their alpha and size with it): the places it goes to
     groups = {}
     for (bank, name), (p, w, h, sure) in sorted(found.items()):
-        groups.setdefault((p, w, h, sure), []).append((bank, name))
+        groups.setdefault((p, w, h, sure, grain and '.room/' in bank), []).append((bank, name))
     order = list(groups)
     print('writing %d textures ...' % len(found), flush=True)
     os.makedirs(mod, exist_ok=True)
     with ProcessPoolExecutor() as pool:
-        results = list(pool.map(write_one, [(lib, mod, (pictures[p][0], pictures[p][4], pictures[p][5]), biggest, w, h, sure,
-                                             groups[p, w, h, sure]) for p, w, h, sure in order], chunksize=4))
+        results = list(pool.map(write_one, [(lib, mod, (pictures[p][0], pictures[p][4], pictures[p][5]), biggest, *key[1:],
+                                             groups[key]) for key in order for p in key[:1]], chunksize=4))
     name = re.sub(r'[^a-z0-9-]+', '-', os.path.basename(os.path.abspath(mod)).lower()).strip('-') or 'hd-textures'
     with open(os.path.join(mod, 'mod.fs'), 'w') as f:
         f.write('\\ an HD texture pack, made by openhuey-src/tools/hdpack.py (hdpack-report.txt: what it matched)\n'
