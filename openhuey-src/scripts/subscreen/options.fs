@@ -4,9 +4,10 @@
 \ the arrows change it; the square asks to put them all back. Kept in the system data
 \ (saves.fs, as the original's +0x30: told each change, given them back as the game starts); the
 \ vibration, the sound out and the volume take effect at once (SubScreen_ApplyOptions) - the screen's
-\ position has nothing here to change.
+\ position has nothing here to change. OpenHuey's own: the circle opens its settings (graphics.fs)
+\ over the page.
 IN: subscreen.options
-USING: engine actors messages keys facts subscreen.state subscreen.art subscreen.input subscreen.box ;
+USING: engine actors messages keys facts subscreen.state subscreen.art subscreen.input subscreen.box graphics ;
 
 \ each row: its icon (a part), its label (a menu message), its line
 create option-rows   $10 , $60 , $54 ,   $11 , $77 , $F4 ,   $12 , $7A , $114 ,   $13 , $7E , $134 ,   $14 , $81 , $154 ,
@@ -48,6 +49,13 @@ variable line-y
         3 of  $7F $F0 line-y @ say  $80 $1A8 line-y @ say  volume @ $118 +  line-y @ 6 -  $19 $80 part  endof   \ (min, max, the knob along its bar)
         4 of  pos-x @ s" X : " position$  $11C line-y @ false text  pos-y @ s" Y : " position$  $170 line-y @ false text  endof
     endcase ;
+\ OpenHuey's settings, in the room over the first row: the circle's glyph and their name
+: pc-settings$ ( -- addr len )   \ (in the language of the words: core/files.h's en fr de it es)
+    language case  1 of  s" Options PC"  endof  2 of  s" PC-Einstellungen"  endof
+        3 of  s" Impostazioni PC"  endof  4 of  s" Ajustes del PC"  endof  >r s" PC settings" r>  endcase ;
+create circle-glyph  $C0 c, align
+: pc-settings-view ( -- )
+    spell-reset  circle-glyph 1 +spell  s" :" +spell  pc-settings$ +spell  spelled  $40 $3E false text ;
 : options-view ( -- )
     3 page-art
     5 0 do
@@ -57,7 +65,7 @@ variable line-y
     loop
     buttons
     $20 opt-row @ row-y $1C $80 part   \ the cursor
-    $82 menu-line $46 $186 false text ;
+    $82 menu-line $46 $186 false text  pc-settings-view ;
 
 : put-back ( answer -- )  0= if  defaults kept  then  back-to-page ;
 \ ---- a row edited (Options_StateVibration / Sound / Volume / Position): each change heard or seen at
@@ -92,6 +100,7 @@ create was 5 cells allot   \ (the settings as the edit began: vibration, sound o
     cancelled? if  undo  0 opt-editing !  se-cancel  then ;
 : options-keys ( -- )
     opt-editing @ if  editing-keys exit  then
+    circle button-pressed? if  se-decide  open-settings exit  then
     confirm? if  snapshot  -1 opt-editing !  se-decide exit  then
     up? if  opt-row @ 1- 5 wrap opt-row !  se-cursor  then
     down? if  opt-row @ 1+ 5 wrap opt-row !  se-cursor  then

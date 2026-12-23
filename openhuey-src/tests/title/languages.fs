@@ -25,9 +25,13 @@ sub-message first-line keep
 testing a language the library hasn't is English
 T{ 2 language!  language -> 0 }T
 
-testing the title's LANGUAGE, after OPTIONS
-T{ 3 entry -> e-language }T
-T{ key: Down tap  key: Down tap  key: Down tap  [: picked @ ;] of-title -> 3 }T
+testing the title's PC SETTINGS, after OPTIONS: up over the menu, the keys theirs; the triangle back to it
+T{ 3 entry  4 entry -> e-settings e-language }T
+T{ key: Down tap  key: Down tap  key: Down tap  key: X tap  graphics:menu-open @ 0<>  [: stage @ ;] of-title -> -1 on-settings }T
+T{ key: Down tap  [: picked @ ;] of-title -> 3 }T
+T{ key: V tap  2 run-frames  graphics:menu-open @  [: stage @  picked @ ;] of-title -> 0 on-menu 3 }T
+testing LANGUAGE, after it
+T{ key: Down tap  [: picked @ ;] of-title -> 4 }T
 T{ key: X tap  [: stage @ ;] of-title  languages:at @ -> on-language 0 }T
 testing the cursor: down to French, no further (the mod has no German)
 T{ key: Down tap  languages:at @ -> 1 }T

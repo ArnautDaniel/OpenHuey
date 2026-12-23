@@ -10,10 +10,10 @@ USING: tester engine game-state actors messages keys facts flag-names room-names
 : menu@ ( xt -- x )  game:subscreen enter  execute  leave-actor ;
 20 run-frames
 
-testing the entries: three, and quit; with the first clear three more (hard mode, extras, the mini-game)
-T{ entries!  #items  3 entry  -> 4 e-quit }T
+testing the entries: four, and quit; with the first clear three more (hard mode, extras, the mini-game)
+T{ entries!  #items  3 entry  4 entry  -> 5 e-settings e-quit }T
 0 resident-flag-set
-T{ entries!  #items  3 entry  4 entry  5 entry  6 entry -> 7 e-hard e-extras e-mini e-quit }T
+T{ entries!  #items  4 entry  5 entry  6 entry  7 entry -> 8 e-hard e-extras e-mini e-quit }T
 testing no MODS entry without mods (the tests see none in mods/)
 T{ mods-menu-count -> 0 }T
 
@@ -24,6 +24,34 @@ key: E tap
 T{ [: page @ ;] menu@ -> pg-options }T
 key: V tap  30 run-frames
 T{ subscreen-wanted state-flag?  [: options-only @  page @ ;] menu@ -> 0 0 0 }T
+
+testing OpenHuey's settings from the options page: the circle opens them, the keys theirs - the page
+testing stays as it was under them, the triangle that closes them not its own too
+: row@ ( -- n )  [: opt-row @ ;] menu@ ;
+: at-row ( -- n )  graphics:selected @ ;
+5 game:subscreen send menu-mode  subscreen-wanted state-flag-set  deliver  20 run-frames
+0 graphics:selected !
+T{ key: C tap  graphics:menu-open @ 0<>  row@ -> -1 0 }T
+T{ key: Down tap  key: Down tap  at-row  row@ -> 2 0 }T
+T{ key: Up tap  at-row -> 1 }T
+testing R1 and L1: by ten, not past the ends
+T{ key: E tap  at-row  key: Q tap  key: Q tap  at-row -> 11 0 }T
+testing an arrow held goes on
+T{ key: Down true key-hold  20 run-frames  key: Down false key-hold  game-tick  at-row 3 > -> -1 }T
+testing the cross and the left arrow change what is chosen (Fullscreen, the fourth)
+: full? ( -- n )  gfx gfx.fullscreen l@ ;
+3 graphics:selected !  0 gfx gfx.fullscreen l!
+T{ key: X tap  full?  key: Left tap  full? -> 1 0 }T
+testing a control waiting for its key: the triangle lets it go, the settings still up
+: control-row ( -- i )  graphics.private:#items @ 0 do  i graphics.private:rec graphics.private:kind graphics.private:control = if  i unloop exit  then  loop  -1 ;
+control-row graphics:selected !
+T{ key: X tap  control-waiting 0< 0=  key: V tap  control-waiting  graphics:menu-open @ 0<> -> -1 -1 -1 }T
+testing the triangle: the settings closed, the page still there; again, the page
+T{ key: V tap  graphics:menu-open @  subscreen-wanted state-flag?  [: page @ ;] menu@ -> 0 -1 pg-options }T
+key: V tap  30 run-frames
+T{ subscreen-wanted state-flag? -> 0 }T
+testing over the play (F1) the buttons are the game's: the triangle leaves them open
+T{ key: F1 tap  key: V tap  graphics:menu-open @ 0<>  key: F1 tap  graphics:menu-open @ -> -1 0 }T
 
 testing a hard game's new game: hard mode set (the stalkers' hard ways), in the first room
 -1 hard !  new-game  30 run-frames
