@@ -14,22 +14,26 @@
 
 static void load_textures(Actor *a, const char *name) {
     char path[96];
+    TexPixels px[TEXBANK_TOGETHER];   /* (at their own size: a texture pack's bigger) */
     TexBank *bank;
     int n, i;
 
     snprintf(path, sizeof(path), "%s.TEX", name);
     bank = texbank_load(path);
     n = texbank_count(bank);
-    for (i = 0; i < n && i < ACTOR_MAX_TEXTURES; i++) {
-        int w, h;
-        uint8_t *rgba = texbank_image(bank, i, -1, &w, &h);   /* (at its own size: a texture pack's bigger) */
+    n = n < ACTOR_MAX_TEXTURES ? n : ACTOR_MAX_TEXTURES;
+    for (i = 0; i < n; i++) {
+        int k = i % TEXBANK_TOGETHER;
 
-        if (rgba != NULL) {
-            a->textures[i] = render_texture(rgba, w, h);
+        if (k == 0) {
+            texbank_images(bank, i, n - i, px);
         }
-        free(rgba);
+        if (px[k].rgba != NULL) {
+            a->textures[i] = render_texture(px[k].rgba, px[k].w, px[k].h);
+        }
+        free(px[k].rgba);
     }
-    a->ntextures = n < ACTOR_MAX_TEXTURES ? n : ACTOR_MAX_TEXTURES;
+    a->ntextures = n;
     texbank_free(bank);
 }
 

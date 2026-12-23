@@ -323,6 +323,45 @@ uint8_t *texbank_image(const TexBank *b, int i, int csa, int *w, int *h) {
     return rgba;
 }
 
+typedef struct Decoding {   /* texbank_images: the threads take the next until there are none */
+    const TexBank *b;
+    int first, n;
+    TexPixels *out;
+    SDL_AtomicInt next;
+} Decoding;
+
+static int SDLCALL decode_some(void *job) {
+    Decoding *d = job;
+    int i;
+
+    while ((i = SDL_AddAtomicInt(&d->next, 1)) < d->n) {
+        d->out[i].rgba = texbank_image(d->b, d->first + i, -1, &d->out[i].w, &d->out[i].h);
+    }
+    return 0;
+}
+
+void texbank_images(const TexBank *b, int first, int n, TexPixels *out) {
+    SDL_Thread *t[TEXBANK_TOGETHER];
+    Decoding d;
+    int i, more = SDL_GetNumLogicalCPUCores() - 1;
+
+    n = n > TEXBANK_TOGETHER ? TEXBANK_TOGETHER : n;
+    more = more > n - 1 ? n - 1 : more;
+    memset(out, 0, sizeof(*out) * (size_t)(n > 0 ? n : 0));
+    d.b = b;
+    d.first = first;
+    d.n = n;
+    d.out = out;
+    SDL_SetAtomicInt(&d.next, 0);
+    for (i = 0; i < more; i++) {
+        t[i] = SDL_CreateThread(decode_some, "textures", &d);   /* (none: the others do its share) */
+    }
+    decode_some(&d);
+    for (i = 0; i < more; i++) {
+        SDL_WaitThread(t[i], NULL);
+    }
+}
+
 /* ---- the import's conversion ---- */
 
 typedef struct Sink {

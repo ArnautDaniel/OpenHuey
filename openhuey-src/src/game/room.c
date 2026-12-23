@@ -83,21 +83,25 @@ static int load_mesh_gltf(Room *r) {
 
 static void load_textures(Room *r) {
     TexBank *bank = room_bank(r, PAC_TEXTURES, "textures.TEX");
+    TexPixels px[TEXBANK_TOGETHER];   /* (at their own size: a texture pack's bigger) */
     int n = texbank_count(bank), i;
 
-    for (i = 0; i < n && i < ROOM_MAX_TEXTURES; i++) {
-        int w = 0, h = 0, psm = 0;
-        uint8_t *rgba = texbank_image(bank, i, -1, &w, &h);   /* (at its own size: a texture pack's bigger) */
+    n = n < ROOM_MAX_TEXTURES ? n : ROOM_MAX_TEXTURES;
+    for (i = 0; i < n; i++) {
+        int k = i % TEXBANK_TOGETHER, w = 0, h = 0, psm = 0;
 
-        if (rgba != NULL) {
-            r->textures[i] = render_texture(rgba, w, h);
+        if (k == 0) {
+            texbank_images(bank, i, n - i, px);
+        }
+        if (px[k].rgba != NULL) {
+            r->textures[i] = render_texture(px[k].rgba, px[k].w, px[k].h);
         } else {
             texbank_info(bank, i, &w, &h, &psm);
             fprintf(stderr, "room %03X: texture %d: format %02X not decoded\n", r->id, i, psm);
         }
-        free(rgba);
+        free(px[k].rgba);
     }
-    r->ntextures = n < ROOM_MAX_TEXTURES ? n : ROOM_MAX_TEXTURES;
+    r->ntextures = n;
     texbank_free(bank);
 }
 

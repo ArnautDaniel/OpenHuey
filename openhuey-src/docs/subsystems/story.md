@@ -664,6 +664,8 @@ and the kneel around the message).
   bars, and so are the scenes themselves (their letterbox): `wide-frame` fills the window with the
   picture, the bars outside it - the scenes' camera, movies and subtitles alike, the movies' effects
   (water, fire, fog) being drawn to fit the scene's frame. The setting's 4:3 picture keeps the bars.
+  A movie runs by real time, its next frame shown when it is the nearest to the clock (`frame_due`,
+  `platform/movie.c`): a tick a little early or late neither repeats a frame nor skips one.
 - **Cutscenes** are the C director's, cast from the characters' models: each character says
   which it is (`cast-as`: Fiona at her spawn, Hewie as he joins and parts). `cutscene-start`
   loads the room's scene and broadcasts `scene` on (Fiona is hands-off). The characters the scene

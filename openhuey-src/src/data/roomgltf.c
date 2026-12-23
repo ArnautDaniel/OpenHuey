@@ -224,8 +224,9 @@ char *roomgltf_write(const RoomMesh *m, const char *bin_name, uint8_t **bin_out,
 
 /* ---- reading ---- */
 
-/* a primitive's vertices onto the end of v (*n of them so far), its indices followed if it has them */
-static int read_vertices(const cgltf_primitive *p, MeshVertex **v, int *n, int *first, int *count) {
+/* a primitive's vertices onto the end of v (*n of them so far, room for *cap), its indices followed
+ * if it has them */
+static int read_vertices(const cgltf_primitive *p, MeshVertex **v, int *n, int *cap, int *first, int *count) {
     const cgltf_accessor *ap = gltf_attribute(p, "POSITION"), *at = gltf_attribute(p, "TEXCOORD_0"), *ac = gltf_attribute(p, "COLOR_0");
     const uint8_t *pp, *pt, *pc;
     size_t i, k, total;
@@ -238,7 +239,10 @@ static int read_vertices(const cgltf_primitive *p, MeshVertex **v, int *n, int *
         return 0;
     }
     total = p->indices != NULL ? p->indices->count : ap->count;
-    *v = realloc(*v, sizeof(MeshVertex) * (*n + total + 1));
+    if (*n + total + 1 > (size_t)*cap) {   /* (doubled: a room has hundreds of primitives, and each growth copies it all) */
+        *cap = (int)(*n + total + 1) * 2;
+        *v = realloc(*v, sizeof(MeshVertex) * (size_t)*cap);
+    }
     *first = *n;
     *count = (int)total;
     for (i = 0; i < total; i++) {
@@ -293,7 +297,7 @@ int roomgltf_read(RoomMesh *m, const char *json, size_t len, const uint8_t *bin,
     cgltf_data *g = NULL;
     const char *w;
     size_t i;
-    int format = 0, ok = 0, capd = 0, capdyn = 0;
+    int format = 0, ok = 0, capv = 0, capdv = 0, capd = 0, capdyn = 0;
 
     memset(m, 0, sizeof(*m));
     memset(&opts, 0, sizeof(opts));
@@ -327,7 +331,7 @@ int roomgltf_read(RoomMesh *m, const char *json, size_t len, const uint8_t *bin,
 
                 memset(&d, 0, sizeof(d));
                 p = &n->mesh->primitives[k];
-                if (draw_from(gltf_hga(&p->extras, "draw"), &d) == 0 || !read_vertices(p, &m->v, &m->nv, &d.first, &d.count)) {
+                if (draw_from(gltf_hga(&p->extras, "draw"), &d) == 0 || !read_vertices(p, &m->v, &m->nv, &capv, &d.first, &d.count)) {
                     goto done;
                 }
                 if (m->nd == capd) {
@@ -350,7 +354,7 @@ int roomgltf_read(RoomMesh *m, const char *json, size_t len, const uint8_t *bin,
             if (n->mesh->primitives_count != 1 || !n->has_matrix || (used = draw_from(w, &y.draw)) == 0 ||
                 sscanf(w + used, " %d %d %d %d %d %d %d %f %f", &par, &bb, &ft, &y.frames, &y.frame_ticks, &y.frame,
                        &y.timer, &y.frame_w, &y.frame_h) != 9 ||
-                !read_vertices(p, &m->dv, &m->ndv, &y.draw.first, &y.draw.count) ||
+                !read_vertices(p, &m->dv, &m->ndv, &capdv, &y.draw.first, &y.draw.count) ||
                 (an = gltf_attribute(p, "_NO_TRI")) == NULL || an->count != (size_t)y.draw.count ||
                 an->component_type != cgltf_component_type_r_8u || (pn = gltf_bytes(an, 1)) == NULL) {
                 goto done;
