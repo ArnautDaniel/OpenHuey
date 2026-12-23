@@ -41,6 +41,8 @@ void files_layer_add(const char *dir);
 struct Zip;
 void files_layer_add_zip(const struct Zip *z, const char *prefix);
 void files_layers_clear(void);
+/* where `path` would be in layer i (0 the first added): 1 with it in `out`, 0 for a zip's, -1 past them */
+int files_layer_path(int i, const char *path, char *out, size_t n);
 /* the file from the layers only (a mod's), NULL if none has it */
 uint8_t *files_read_layers(const char *path, size_t *size);
 

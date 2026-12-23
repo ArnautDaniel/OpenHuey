@@ -1,7 +1,8 @@
 /* The data's files read ahead of time, on a thread of their own: a file read once is in the
  * system's cache (and past its virus scanner), so the game's own read of it - in the middle of a
  * frame - is quick. The bytes are thrown away: nothing changes but the time the game's reads take.
- * A library's or a data folder's files only (a disc image's and the mods' are read as before). */
+ * A library's or a data folder's files, and the mods' folders' over them (an HD texture pack's are
+ * far bigger); a disc image's and a zipped mod's are read as before. */
 #ifndef READAHEAD_H
 #define READAHEAD_H
 

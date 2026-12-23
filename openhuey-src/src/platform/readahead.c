@@ -7,10 +7,11 @@
 
 #include <SDL3/SDL.h>
 
+#include "../core/files.h"
 #include "disc.h"
 
-#define ASKED 128                   /* the paths waiting, and the last ones asked for */
-#define PATH_SIZE 96
+#define ASKED 256                   /* the paths waiting, and the last ones asked for */
+#define PATH_SIZE 1200
 #define FILE_MOST (16 * 1024 * 1024)   /* (of a long file, a movie's: its start - it is streamed) */
 
 static struct {
@@ -72,7 +73,7 @@ static int SDLCALL reading(void *unused) {
             SDL_WaitCondition(A.more, A.lock);
             continue;
         }
-        snprintf(path, sizeof(path), "%s/%s", disc_folder(), A.asked[A.next++ % ASKED]);
+        snprintf(path, sizeof(path), "%s", A.asked[A.next++ % ASKED]);
         SDL_UnlockMutex(A.lock);
         read_path(path, 3);
         SDL_LockMutex(A.lock);
@@ -101,13 +102,10 @@ static int start(void) {
     return A.thread != NULL;
 }
 
-void readahead(const char *path) {
+static void ask(const char *path) {
     unsigned i;
     char *c;
 
-    if (path[0] == 0 || strlen(path) >= PATH_SIZE || disc_folder()[0] == 0 || !start()) {
-        return;
-    }
     SDL_LockMutex(A.lock);
     for (i = A.end > ASKED ? A.end - ASKED : 0; i < A.end && strcmp(A.asked[i % ASKED], path) != 0; i++) {
     }
@@ -119,9 +117,25 @@ void readahead(const char *path) {
     SDL_UnlockMutex(A.lock);
 }
 
+void readahead(const char *path) {
+    char full[PATH_SIZE];
+    int i, there;
+
+    if (path[0] == 0 || disc_folder()[0] == 0 || !start()) {
+        return;
+    }
+    for (i = 0; (there = files_layer_path(i, path, full, sizeof(full))) >= 0; i++) {   /* (the mods' of it) */
+        if (there) {
+            ask(full);
+        }
+    }
+    snprintf(full, sizeof(full), "%s/%s", disc_folder(), path);
+    ask(full);
+}
+
 void readahead_room(int room) {
     static const char *const parts[] = {"ST_%03X.PAC", "ST_%03X.room", "ST1_%03X.HD", "ST1_%03X.SDT", "ST1_%03X.samples"};
-    char path[PATH_SIZE];
+    char path[96];
     size_t i;
     int n;
 
