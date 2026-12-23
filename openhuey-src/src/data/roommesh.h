@@ -49,8 +49,9 @@ typedef struct MeshDraw {
     uint8_t no_zwrite;
     uint8_t group;         /* visibility group: 0 always shown, others switched by the room */
     uint8_t solid_tex;     /* the texture's alpha is not transparency (characters' normal parts) */
-    uint8_t lit;           /* lit by the scene's light (characters), not by its vertex colours alone */
+    uint8_t lit;           /* lit by the scene's light (characters, mods' props), not by its vertex colours alone */
     uint8_t mask;          /* marks the bloom mask (part 2) instead of drawing colour */
+    uint8_t character;     /* a character's: no character's shadow falls on it, nor ambient occlusion (a mod's prop: lit, not this) */
 } MeshDraw;
 
 /* a batch rebuilt every frame: its strip in its own space, and how it moves */

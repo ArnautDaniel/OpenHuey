@@ -589,7 +589,7 @@ static void draw_props(Engine *e, const Mat4 *vp) {
         Prop *p = props_get(i);
         int idx[3] = {-1, -1, -1};
         Vec3 c;
-        Mat4 mvp;
+        Mat4 place;
 
         if (p == NULL || !p->shown || (p->room >= 0 && p->room != e->room.id)) {
             continue;
@@ -603,8 +603,8 @@ static void draw_props(Engine *e, const Mat4 *vp) {
             room_lights_at(&e->room, c, idx);
         }
         lights_for(e, idx, c);
-        mvp = mat4_mul(*vp, props_matrix(p));
-        render_mesh(&p->gpu, &mvp, p->d, p->nd, p->tex, p->ntex, kAll);
+        place = props_matrix(p);
+        render_mesh_at(vp, &place, &p->gpu, p->d, p->nd, p->tex, p->ntex, kAll);
     }
 }
 

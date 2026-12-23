@@ -70,7 +70,8 @@ enum { U_MVP, U_USE_TEX, U_SOLID_TEX, U_LIT, U_COVERAGE, U_LIGHT_DIR, U_LIGHT_CO
        U_ROOM_LIT, U_LPOS = 12, U_LCOL = 15, U_LRANGE = 18, U_AMBIENT128 = 21, U_NSHADOWS = 22, U_SHADOW_VP = 23,
        U_SHADOW_INFO = 35, U_SHADOW_STRENGTH = 47, U_RECEIVE = 59, U_CHAR_LIGHT = 60, U_ALPHA = 61,
        U_REJECT = 62, U_UNFOGGED = 63, U_SHADOW_LIGHT = 64, U_NBLOCKERS = 76, U_BLOCKER = 77,   /* (12 shadows, 16 blockers) */
-       U_PS2 = 180, U_PDIR = 181, U_PFALL = 184, U_SHADOW_SOFT = 187, U_SKIN = 188, U_NBONES = 189 };   /* (arrays: a location an element) */
+       U_PS2 = 180, U_PDIR = 181, U_PFALL = 184, U_SHADOW_SOFT = 187, U_SKIN = 188, U_NBONES = 189, U_CHARACTER = 190, U_PLACED = 191,
+       U_PLACE = 192 };   /* (arrays: a location an element) */
 
 /* the PS2's lighting (gfx.ps2-lighting; src/game/model.c light_rgba): each light one direction
  * (from the model's root to it; w: -dir.L), a falloff along it, its colour; the ambient; the sum
@@ -137,6 +138,8 @@ static const char *kMeshVs =
     "layout(location = 11) uniform int u_room_lit;\n"
     "layout(location = 188) uniform int u_skin;\n"     /* a skinned mesh: its slot + 1 (0: not) */
     "layout(location = 189) uniform int u_nbones;\n"
+    "layout(location = 191) uniform int u_placed;\n"   /* a mesh in its own space: u_place puts it in the room */
+    "layout(location = 192) uniform mat4 u_place;\n"
     SKIN_GLSL
     PS2_LIGHT
     /* (centroid: with MSAA, an edge pixel whose middle is outside its triangle got the colour carried on
@@ -160,6 +163,13 @@ static const char *kMeshVs =
     "                                 abs(p.y) > u_reject.y * p.w) ? 1.0 : 0.0;\n"
     "    v_st = a_st;\n"
     "    v_col = col * (255.0 / 128.0);\n"   /* 0x80 = 1.0 */
+    /* (the lights and the shadows are the room's: so must the point be) */
+    "    if (u_placed != 0) {\n"
+    "        pos = (u_place * vec4(pos, 1.0)).xyz;\n"
+    "        normal = mat3(u_place) * normal;\n"
+    "        float len = length(normal);\n"
+    "        normal = len > 0.0 ? normal / len : vec3(0.0);\n"
+    "    }\n"
     "    v_normal = normal;\n"
     "    v_pos = pos;\n"
     /* (per vertex, cut to whole steps: the vertex colour the microprograms gave the GS) */
@@ -203,6 +213,7 @@ static const char *kMeshFs =
     "layout(location = 64) uniform vec4 u_shadow_light[12];\n"   /* where its light shades from, its shadows' reach */
     "layout(location = 76) uniform int u_nblockers;\n"
     "layout(location = 77) uniform vec3 u_blocker[96];\n"   /* 6 each: 4 corners, the facing, the top middle */
+    "layout(location = 190) uniform int u_character;\n"
     "layout(location = 187) uniform int u_shadow_soft;\n"   /* 16 samples a pixel (else 4) */
     "layout(location = 0) out vec4 o_color;\n"
     /* the lights' blockers (room.c room_blocked, the original's Shadow_BlockerVolumes): shadow i's
@@ -315,7 +326,7 @@ static const char *kMeshFs =
     "    }\n"
     "    c *= u_tint;\n"
     "    o_color = c;\n"
-    "    o_mask = vec4(u_mask * clamp(c.a, 0.0, 1.0), u_unfogged, u_lit != 0 ? 1.0 : 0.0, 0.0);\n"   /* (the mask: its alpha - the GS writes the frame's alpha, the bloom's strength, 0x80 = 1) */
+    "    o_mask = vec4(u_mask * clamp(c.a, 0.0, 1.0), u_unfogged, u_character != 0 ? 1.0 : 0.0, 0.0);\n"   /* (the mask: its alpha - the GS writes the frame's alpha, the bloom's strength, 0x80 = 1) */
     "}\n";
 
 /* the shadow pass: depth only, from the light; a cut-out (u_cut: hair, fur, torn cloth) only where
@@ -1060,9 +1071,9 @@ static float sTint[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 /* the mesh shader's per-draw switches, as last set: only a change sent (a room is hundreds of
  * draws, most alike - each call a trip through the driver, the dearer on an older GPU) */
 static struct {
-    int use_tex, solid_tex, lit, coverage, receive, skin, nbones;
+    int use_tex, solid_tex, lit, coverage, receive, character, skin, nbones, placed;
     float mask, tint[4];
-} sSet = {-1, -1, -1, -1, -1, -1, -1, -1.0f, {-1.0f, -1.0f, -1.0f, -1.0f}};
+} sSet = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1.0f, {-1.0f, -1.0f, -1.0f, -1.0f}};
 
 static void set_int(int *was, GLint loc, int v) {
     if (*was != v) {
@@ -1078,11 +1089,12 @@ static void set_mask(float v) {
     }
 }
 
-static void draw_switches(int use_tex, int solid_tex, int lit, int coverage, int receive, float mask) {
+static void draw_switches(int use_tex, const MeshDraw *x, int coverage, int receive, float mask) {
     set_mask(mask);
     set_int(&sSet.use_tex, U_USE_TEX, use_tex);
-    set_int(&sSet.solid_tex, U_SOLID_TEX, solid_tex);
-    set_int(&sSet.lit, U_LIT, lit);
+    set_int(&sSet.solid_tex, U_SOLID_TEX, x->solid_tex);
+    set_int(&sSet.lit, U_LIT, x->lit);
+    set_int(&sSet.character, U_CHARACTER, x->character);
     set_int(&sSet.coverage, U_COVERAGE, coverage);
     set_int(&sSet.receive, U_RECEIVE, receive);
 }
@@ -1115,6 +1127,16 @@ void render_mesh_tint(float r, float g, float b, float a) {
     sTint[1] = g;
     sTint[2] = b;
     sTint[3] = a < 0.0f ? 0.0f : a > 1.0f ? 1.0f : a;
+}
+
+void render_mesh_at(const Mat4 *view_proj, const Mat4 *place, const GpuMesh *g, const MeshDraw *d, int nd,
+                    const GpuTexture *textures, int ntextures, const uint32_t groups[8]) {
+    Mat4 mvp = mat4_mul(*view_proj, *place);
+
+    glProgramUniformMatrix4fv(R.mesh_prog, U_PLACE, 1, GL_FALSE, place->m);
+    set_int(&sSet.placed, U_PLACED, 1);
+    render_mesh(g, &mvp, d, nd, textures, ntextures, groups);
+    set_int(&sSet.placed, U_PLACED, 0);
 }
 
 void render_mesh(const GpuMesh *g, const Mat4 *mvp, const MeshDraw *d, int nd, const GpuTexture *textures,
@@ -1153,7 +1175,7 @@ void render_mesh(const GpuMesh *g, const Mat4 *mvp, const MeshDraw *d, int nd, c
         glColorMaski(0, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
         glColorMaski(1, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
         glDepthMask(GL_TRUE);
-        draw_switches(tex != 0, x->solid_tex, x->lit, 0, 0, 0.0f);
+        draw_switches(tex != 0, x, 0, 0, 0.0f);
         glBindTextureUnit(0, tex);
         glDrawArrays(GL_TRIANGLES, x->first, x->count);
     }
@@ -1184,9 +1206,11 @@ void render_mesh(const GpuMesh *g, const Mat4 *mvp, const MeshDraw *d, int nd, c
         /* (only what writes depth says whether the room's fog is over it, and whether it is a character) */
         glColorMaski(1, GL_TRUE, x->no_zwrite || x->mask ? GL_FALSE : GL_TRUE,
                      x->no_zwrite || x->mask ? GL_FALSE : GL_TRUE, GL_FALSE);
-        /* (the characters' shadows fall on the room, not on them: the original takes them off the screen
-         * at layer 6's end, before any character is drawn - $A: Shadow_Queue, Model_DrawWithShadow) */
-        draw_switches(tex != 0, x->solid_tex, x->lit, coverage, !x->mask && !x->lit, x->mask ? 1.0f : 0.0f);
+        /* (the characters' shadows fall on the room and its things, not on a character: the original
+         * draws them all in layer 6 - Model_DrawWithShadow 0x1F6870, Shadow_Queue 0x1F3530 - and takes
+         * them off the screen as it ends, in the slot of layer 7 - func_001B4F30, by Renderer_LayerBegin
+         * 0x1B5EC0 -; the characters come after, from layer $A (+0x152C), the layers drawn in order) */
+        draw_switches(tex != 0, x, coverage, !x->mask && !x->character, x->mask ? 1.0f : 0.0f);
         glBindTextureUnit(0, tex);
         glDrawArrays(GL_TRIANGLES, x->first, x->count);
         if (x->mask) {

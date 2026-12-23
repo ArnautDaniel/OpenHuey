@@ -849,10 +849,10 @@ void room_draw_layer(Room *r, const Mat4 *view_proj, int layer) {
     if (layer == 1) {   /* (Doors_Draw: after the room's parts) */
         for (i = 0; i < ROOM_DOORS; i++) {
             if (r->doors[i].present && r->doors[i].shown) {
-                Mat4 mvp = mat4_mul(*view_proj, door_matrix(&r->doors[i]));
+                Mat4 place = door_matrix(&r->doors[i]);
 
-                render_mesh(&r->doors[i].gpu, &mvp, r->doors[i].mesh.d, r->doors[i].mesh.nd, r->textures, r->ntextures,
-                            r->doors[i].groups);
+                render_mesh_at(view_proj, &place, &r->doors[i].gpu, r->doors[i].mesh.d, r->doors[i].mesh.nd,
+                               r->textures, r->ntextures, r->doors[i].groups);
             }
         }
     }

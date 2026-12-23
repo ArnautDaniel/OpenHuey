@@ -155,7 +155,7 @@ static void check_square(const PropMesh *m, const char *what, int textured) {
     CHECK(near(v[2].s, 1) && near(v[2].t, 0), "%s: its UVs", what);
     CHECK(v[0].rgba[0] == 0x40 && v[0].rgba[1] == 0x80 && v[0].rgba[3] == 0x80, "%s: base colour 0.5 1 1 1 as 0x40 0x80 (%d %d %d)",
           what, v[0].rgba[0], v[0].rgba[1], v[0].rgba[3]);
-    CHECK(m->d[0].first == 0 && m->d[0].count == 6 && m->d[0].lit, "%s: the draw lit, all six", what);
+    CHECK(m->d[0].first == 0 && m->d[0].count == 6 && m->d[0].lit && !m->d[0].character, "%s: the draw lit, not a character's, all six", what);
     CHECK(near(m->lo[0], 10) && near(m->hi[0], 10) && near(m->lo[2], -8) && near(m->hi[1], 8), "%s: bounds", what);
     if (textured) {
         CHECK(m->d[0].texture == 0 && m->nimages == 1 && m->images[0].w == 2 && m->images[0].h == 2 &&

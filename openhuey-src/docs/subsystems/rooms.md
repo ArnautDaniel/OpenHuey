@@ -85,8 +85,11 @@ volume, as their microprograms do (`D_003A7530` and the placed kinds': CLIP, FCA
 `render_mesh_ps2_clip`).
 
 The characters' shadows (`main.c` `light_actor`, `cast_shadow`) fall on the room, its doors and
-objects only - never on a character, their own or another's: the original takes them off the
-screen as layer 6 ends, before the characters are drawn (`Shadow_Queue`, `Model_DrawWithShadow`).
+objects, and a mod's props, each where it stands (`render_mesh_at`) - never on a character (`MeshDraw.character`: a model file's), their own
+or another's. The original queues them all in layer 6, whatever the character's own
+(`Model_DrawWithShadow` 0x1F6870, `Shadow_Queue` 0x1F3530), and takes them off the screen as it ends,
+in layer 7's slot (`Renderer_LayerBegin` 0x1B5EC0, its setup `func_001B4F30`); the characters are
+drawn after, from layer $A (+0x152C), the layers in order.
 However near the light, one is cast, straight along the line from it to the body (`Shadow_Draw` has
 no least distance): by a lamp our view from the light is from further back the same way, or it
 couldn't hold the whole body. A light whose shadows reach under 1 casts none, nor takes the place of

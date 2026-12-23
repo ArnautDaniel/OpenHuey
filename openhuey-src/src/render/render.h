@@ -159,6 +159,10 @@ void render_fog_after(int on);
 /* draw a mesh's draws; textures[i] for texture index i; groups: bit g shows group g (0 always) */
 void render_mesh(const GpuMesh *g, const Mat4 *mvp, const MeshDraw *d, int nd, const GpuTexture *textures,
                  int ntextures, const uint32_t groups[8]);
+/* the same for a mesh in its own space, `place` putting it in the room (a door, a placed object, a
+ * prop): the lights and the characters' shadows are looked up where it stands */
+void render_mesh_at(const Mat4 *view_proj, const Mat4 *place, const GpuMesh *g, const MeshDraw *d, int nd,
+                    const GpuTexture *textures, int ntextures, const uint32_t groups[8]);
 
 /* the lights for the next lit draws (characters): the room's ambient and up to 3 point lights,
  * colours on the game's 0..128 scale (times intensity); n < 0: the fixed key light instead.

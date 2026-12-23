@@ -451,7 +451,6 @@ static void model_draw(int m, int palette, Mat4 place, const Mat4 *view_proj, fl
     GfmModel *g = &sModels[m];
     GpuTexture tex;
     int w, h;
-    Mat4 mvp;
 
     if (g->loaded == 0) {
         gfm_load(m);
@@ -460,9 +459,8 @@ static void model_draw(int m, int palette, Mat4 place, const Mat4 *view_proj, fl
         return;
     }
     tex = sprites_texture_of(0x10, 2, (g->csa + palette) & 0x1F, &w, &h);
-    mvp = mat4_mul(*view_proj, place);
     render_mesh_tint(1.0f, 1.0f, 1.0f, alpha);
-    render_mesh(&g->gpu, &mvp, &g->d, 1, &tex, 1, kAll);
+    render_mesh_at(view_proj, &place, &g->gpu, &g->d, 1, &tex, 1, kAll);
     render_mesh_tint(1.0f, 1.0f, 1.0f, 1.0f);
 }
 
