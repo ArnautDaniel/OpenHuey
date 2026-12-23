@@ -73,15 +73,21 @@ static const char *kAoFs =
     "layout(location = 1) uniform float u_radius;\n"
     "out float o_ao;\n"
     VIEW_POS_GLSL
-    "vec3 at(vec2 uv) { return view_pos(uv, textureLod(u_depth, uv, 0.0).r); }\n"
+    /* a point by its pixel of the depth, not by its place on the screen: a pixel's middle here, at
+     * half size, is the corner of four there, and which of them a lookup took was the GPU's rounding
+     * (NVIDIA's changes along the screen: dark lines across floors and walls) */
+    "vec3 point(ivec2 t) {\n"
+    "    ivec2 size = textureSize(u_depth, 0);\n"
+    "    float d = texelFetch(u_depth, clamp(t, ivec2(0), size - 1), 0).r;\n"   /* (past the edge: the edge's) */
+    "    return view_pos((vec2(t) + 0.5) / vec2(size), d);\n"
+    "}\n"
     "void main() {\n"
-    "    float d = textureLod(u_depth, v_uv, 0.0).r;\n"
-    "    if (d >= 1.0) { o_ao = 1.0; return; }\n"
-    "    vec3 p = view_pos(v_uv, d);\n"
+    "    ivec2 c = ivec2(gl_FragCoord.xy) * 2;\n"
+    "    if (texelFetch(u_depth, c, 0).r >= 1.0) { o_ao = 1.0; return; }\n"
+    "    vec3 p = point(c);\n"
     /* the normal from the neighbours: the nearer side each way (no smearing across edges) */
-    "    vec2 t = 1.0 / vec2(textureSize(u_depth, 0));\n"
-    "    vec3 l = p - at(v_uv - vec2(t.x, 0.0)), r = at(v_uv + vec2(t.x, 0.0)) - p;\n"
-    "    vec3 b = p - at(v_uv - vec2(0.0, t.y)), u = at(v_uv + vec2(0.0, t.y)) - p;\n"
+    "    vec3 l = p - point(c - ivec2(1, 0)), r = point(c + ivec2(1, 0)) - p;\n"
+    "    vec3 b = p - point(c - ivec2(0, 1)), u = point(c + ivec2(0, 1)) - p;\n"
     "    vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(b.z) < abs(u.z) ? b : u));\n"
     "    if (dot(n, p) > 0.0) n = -n;\n"
     /* a hemisphere of 16 samples (a spiral), turned by a per-pixel angle: one of 16 over each 4 x 4
@@ -99,7 +105,7 @@ static const char *kAoFs =
     "        vec3 dir = side * (cos(a) * sqrt(k)) + other * (sin(a) * sqrt(k)) + n * h;\n"
     "        vec3 q = p + dir * u_radius * mix(0.15, 1.0, k * k);\n"
     "        vec2 quv = vec2(u_proj.x * q.x, u_proj.y * q.y) / -q.z * 0.5 + 0.5;\n"
-    "        float sz = at(quv).z;\n"
+    "        float sz = point(ivec2(floor(quv * vec2(textureSize(u_depth, 0))))).z;\n"
     "        float near = smoothstep(0.0, 1.0, u_radius / max(abs(p.z - sz), 1e-3));\n"
     "        hidden += (sz >= q.z + 0.02 * u_radius ? 1.0 : 0.0) * near;\n"
     "    }\n"
