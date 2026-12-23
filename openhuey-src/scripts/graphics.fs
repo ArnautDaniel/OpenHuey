@@ -1,13 +1,20 @@
-\ graphics.fs - the settings menu (F1; brought over from new-src): the look of the picture, its
-\ presets, fullscreen, and the controls. The picture's settings are C's (render.h RenderSettings),
+\ graphics.fs - the settings menu (F1, the title's PC SETTINGS, or the circle on the game's options
+\ page; brought over from new-src): the look of the picture, its presets, fullscreen, and the controls. The picture's settings are C's (render.h RenderSettings),
 \ reached through the gfx fields: flags and counts are 32-bit (l@ l!), the rest floats (sf@ sf!);
 \ saved to graphics.fs in the player's directory when asked, read back at start-up. The controls
 \ (platform.h: the keys bound to each of the game's actions) and fullscreen are saved to
 \ controls.fs there as they change.
 IN: graphics
-USING: engine ;
+USING: engine keys ;
 
 variable menu-open  0 menu-open !
+variable from-menu  0 from-menu !   \ opened from one of the game's menus: the pad's buttons and stick are its (over the play, F1, they are the game's)
+variable closed-at  -1 closed-at !
+variable saved-note  0 saved-note !   \ the settings saved since it opened (said beside the item)
+\ up, or closed this very tick: the menu under it leaves the keys alone (the hooks run before the actors)
+: showing? ( -- flag )  menu-open @ 0<>  closed-at @ ticks = or ;
+: open-settings ( -- )  0 saved-note !  -1 from-menu !  -1 menu-open ! ;
+: close-settings ( -- )  0 menu-open !  0 from-menu !  ticks closed-at ! ;
 
 <PRIVATE
 \ one string built at a time:  str-reset  s" a" +str  s" b" +str  str ( -- addr len )
@@ -133,7 +140,7 @@ create keys-text 80 allot   variable keys-n
         doubling of field l@ dup 1 = if drop s" off" else n>s then endof
         number of   dup field sf@  step 10 < if 4 else 2 then f>s$ endof
         choice of   dup field l@ swap step name endof
-        action of   drop s" " endof
+        action of   s" Save as my default" 2 pick label compare 0= saved-note @ and if  s" saved"  else  s" "  then  rot drop endof
         control of  slot control-text endof
     endcase ;
 
@@ -192,7 +199,7 @@ defer save-graphics ( -- )
     ." \ graphics settings, saved from the menu (F1)" cr
     ." USING: engine ;" cr   \ (a file read starts with only the core's words)
     #items @ 0 ?do  i rec save-item  loop
-    end-file  ." saved " settings-file type cr ;
+    end-file  -1 saved-note !  ." saved " settings-file type cr ;
 ' (save-graphics) is save-graphics
 
 PRIVATE>
@@ -254,14 +261,35 @@ s" Controls as they were" ' controls-reset action 0 0 0 item
 \ ---- showing it ----
 variable selected  0 selected !
 
+<PRIVATE
+\ the arrows (the pad's cross is them), and from a menu the left stick past half way: once as they are
+\ pressed, then held over 12 frames every other one
+create held-for 4 cells allot   held-for 4 cells erase   \ (0 up, 1 right, 2 down, 3 left)
+: arrow-key ( i -- key )  case  0 of key: Up endof  1 of key: Right endof  2 of key: Down endof  >r key: Left r>  endcase ;
+: pushed? ( i -- flag )
+    from-menu @ 0= if  drop false exit  then
+    pad-stick {: i F: x F: y :}
+    i case  0 of  y -0.5e f<  endof  1 of  x 0.5e f>  endof  2 of  y 0.5e f>  endof  >r x -0.5e f< r>  endcase ;
+: way ( i -- pressed? again? )   \ (once a frame each)
+    {: i | n :}
+    i arrow-key key-down?  i pushed? or if  i cells held-for + dup @ 1+ dup to n swap !  else  0 i cells held-for + !  then
+    i arrow-key key-pressed?  n 1 = i pushed? and  or   n 12 > n 1 and 0<> and ;
+: way? ( i repeats? -- flag )  >r way r> and or ;
+: button? ( b -- flag )  button-pressed? from-menu @ 0<> and ;   \ (a button of the pad's, or its key)
+: waiting? ( -- flag )  control-waiting 0< 0= ;
+: by-tens ( d -- )  10 * selected @ +  0 max  #items @ 1- min  selected ! ;
 : menu-keys
     menu-open @ 0= if  exit  then
-    key: Down key-pressed? if  selected @ 1+ #items @ mod selected !  then
-    key: Up key-pressed?   if  selected @ 1- #items @ + #items @ mod selected !  then
-    key: Right key-pressed? key: Return key-pressed? or if  1 selected @ rec change  then
-    key: Left key-pressed?  if  -1 selected @ rec change  then ;
+    waiting? if  triangle button? if  -1 control-bind-next  then  exit  then   \ (a control's new key wanted: the triangle, no)
+    2 true way? if  selected @ 1+ #items @ mod selected !  then
+    0 true way? if  selected @ 1- #items @ + #items @ mod selected !  then
+    l1 button? if  -1 by-tens  then   r1 button? if  1 by-tens  then
+    selected @ rec kind number =  dup 1 swap way?  key: Return key-pressed? from-menu @ 0= and or  cross button? or if  1 selected @ rec change  then
+    3 swap way? if  -1 selected @ rec change  then
+    triangle button? if  close-settings  then ;
 
-: f1-key  key: F1 key-pressed? if  menu-open @ 0= menu-open !  then ;
+: f1-key  key: F1 key-pressed? if  menu-open @ if  close-settings  else  0 saved-note !  -1 menu-open !  then  then ;
+PRIVATE>
 
 variable row-h  variable col-w
 \ as many rows as the screen holds, scrolled to keep the one selected in the middle
@@ -271,13 +299,14 @@ variable row-h  variable col-w
     menu-open @ 0= if  exit  then
     screen-size nip 900 >= if 3 else 2 then pen-scale
     char-size row-h ! col-w !
-    $0A0C10D8 pen-color  16 16  col-w @ 56 *  shown-rows 2 + row-h @ * 16 +  draw-rect
-    $FFE070FF pen-color  s" Settings   (arrows, F1 to close)" 28 24 draw-text
+    $0A0C10D8 pen-color  16 16  col-w @ 60 *  shown-rows 2 + row-h @ * 16 +  draw-rect
+    $FFE070FF pen-color  
+    from-menu @ if  s" Settings   (arrows; L1 / R1: by ten; triangle: back)"  else  s" Settings   (arrows, F1 to close)"  then  28 24 draw-text
     first-row {: top :}
     shown-rows 0 ?do
         i top + selected @ = if  $FFE070FF  else  $C8D0D8FF  then pen-color
         i top + rec label  28  i 2 + row-h @ * 16 +  draw-text
-        i top + rec value-text  28 col-w @ 26 * +  i 2 + row-h @ * 16 +  draw-text
+        i top + rec value-text  28 col-w @ 28 * +  i 2 + row-h @ * 16 +  draw-text
     loop ;
 
 ' f1-key on-tick

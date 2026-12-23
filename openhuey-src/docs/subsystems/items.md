@@ -152,7 +152,9 @@ message box), `lists.fs` (the item lists, an item's actions, the files), `map.fs
    resets them. Kept in the system data (saves.fs: `options-changed` to saves at each change,
    `options-restore` back as the game starts - the original's +0x30); the vibration turns the pad's rumble on or off (on: a buzz)
    and the volume scales everything heard (SubScreen_ApplyOptions); the sound out and the
-   position have nothing here to change.
+   position have nothing here to change. OpenHuey's own, over the first row: the circle opens its
+   settings (graphics.fs `open-settings`) over the page, which leaves the keys alone while they are
+   up (`showing?`); the triangle goes back to it.
 3. **The word plate** (the scripts' mode 2, SubScreen_StateWordMake): a word of up to 8 letters on
    a QWERTY plate; done makes a plate bearing it (item $3F, `give-plate`; at most 10) and sets
    `plate-made`; in the golem rooms quietly, with the machine's sounds.

@@ -70,7 +70,8 @@ enum { U_MVP, U_USE_TEX, U_SOLID_TEX, U_LIT, U_COVERAGE, U_LIGHT_DIR, U_LIGHT_CO
        U_ROOM_LIT, U_LPOS = 12, U_LCOL = 15, U_LRANGE = 18, U_AMBIENT128 = 21, U_NSHADOWS = 22, U_SHADOW_VP = 23,
        U_SHADOW_INFO = 35, U_SHADOW_STRENGTH = 47, U_RECEIVE = 59, U_CHAR_LIGHT = 60, U_ALPHA = 61,
        U_REJECT = 62, U_UNFOGGED = 63, U_SHADOW_LIGHT = 64, U_NBLOCKERS = 76, U_BLOCKER = 77,   /* (12 shadows, 16 blockers) */
-       U_PS2 = 180, U_PDIR = 181, U_PFALL = 184, U_SHADOW_SOFT = 187, U_SKIN = 188, U_NBONES = 189 };   /* (arrays: a location an element) */
+       U_PS2 = 180, U_PDIR = 181, U_PFALL = 184, U_SHADOW_SOFT = 187, U_SKIN = 188, U_NBONES = 189, U_CHARACTER = 190, U_PLACED = 191,
+       U_PLACE = 192 };   /* (arrays: a location an element) */
 
 /* the PS2's lighting (gfx.ps2-lighting; src/game/model.c light_rgba): each light one direction
  * (from the model's root to it; w: -dir.L), a falloff along it, its colour; the ambient; the sum
@@ -137,13 +138,17 @@ static const char *kMeshVs =
     "layout(location = 11) uniform int u_room_lit;\n"
     "layout(location = 188) uniform int u_skin;\n"     /* a skinned mesh: its slot + 1 (0: not) */
     "layout(location = 189) uniform int u_nbones;\n"
+    "layout(location = 191) uniform int u_placed;\n"   /* a mesh in its own space: u_place puts it in the room */
+    "layout(location = 192) uniform mat4 u_place;\n"
     SKIN_GLSL
     PS2_LIGHT
-    "out vec3 v_ps2;\n"
+    /* (centroid: with MSAA, an edge pixel whose middle is outside its triangle got the colour carried on
+     * past the triangle's edge - far too bright on a sliver: single pixels flashing as the camera moves) */
+    "centroid out vec3 v_ps2;\n"
     "out vec2 v_st;\n"
-    "out vec4 v_col;\n"
-    "out vec3 v_normal;\n"
-    "out vec3 v_pos;\n"
+    "centroid out vec4 v_col;\n"
+    "centroid out vec3 v_normal;\n"
+    "centroid out vec3 v_pos;\n"
     "noperspective out float v_out;\n"
     "void main() {\n"
     "    vec3 pos = a_pos, normal = a_normal;\n"
@@ -158,6 +163,13 @@ static const char *kMeshVs =
     "                                 abs(p.y) > u_reject.y * p.w) ? 1.0 : 0.0;\n"
     "    v_st = a_st;\n"
     "    v_col = col * (255.0 / 128.0);\n"   /* 0x80 = 1.0 */
+    /* (the lights and the shadows are the room's: so must the point be) */
+    "    if (u_placed != 0) {\n"
+    "        pos = (u_place * vec4(pos, 1.0)).xyz;\n"
+    "        normal = mat3(u_place) * normal;\n"
+    "        float len = length(normal);\n"
+    "        normal = len > 0.0 ? normal / len : vec3(0.0);\n"
+    "    }\n"
     "    v_normal = normal;\n"
     "    v_pos = pos;\n"
     /* (per vertex, cut to whole steps: the vertex colour the microprograms gave the GS) */
@@ -169,10 +181,10 @@ static const char *kMeshVs =
 static const char *kMeshFs =
     "#version 460 core\n"
     "in vec2 v_st;\n"
-    "in vec4 v_col;\n"
-    "in vec3 v_normal;\n"
-    "in vec3 v_pos;\n"
-    "in vec3 v_ps2;\n"
+    "centroid in vec4 v_col;\n"
+    "centroid in vec3 v_normal;\n"
+    "centroid in vec3 v_pos;\n"
+    "centroid in vec3 v_ps2;\n"
     "noperspective in float v_out;\n"
     "layout(binding = 0) uniform sampler2D u_tex;\n"
     "layout(location = 1) uniform int u_use_tex;\n"
@@ -201,6 +213,7 @@ static const char *kMeshFs =
     "layout(location = 64) uniform vec4 u_shadow_light[12];\n"   /* where its light shades from, its shadows' reach */
     "layout(location = 76) uniform int u_nblockers;\n"
     "layout(location = 77) uniform vec3 u_blocker[96];\n"   /* 6 each: 4 corners, the facing, the top middle */
+    "layout(location = 190) uniform int u_character;\n"
     "layout(location = 187) uniform int u_shadow_soft;\n"   /* 16 samples a pixel (else 4) */
     "layout(location = 0) out vec4 o_color;\n"
     /* the lights' blockers (room.c room_blocked, the original's Shadow_BlockerVolumes): shadow i's
@@ -230,7 +243,7 @@ static const char *kMeshFs =
     "    }\n"
     "    return false;\n"
     "}\n"
-    "layout(location = 1) out vec2 o_mask;\n"   /* the bloom mask; drawn after the room's fog (no fog there) */
+    "layout(location = 1) out vec4 o_mask;\n"   /* the bloom mask; drawn after the room's fog (no fog there); a character (no occlusion there) */
     "void main() {\n"
     /* (a triangle with a corner outside the PS2's clip volume isn't drawn at all, as the
      * character microprograms reject it: CLIP, FCAND, the ADC bit - not cut at the screen) */
@@ -278,23 +291,12 @@ static const char *kMeshFs =
     "            vec2(0.44, -0.94), vec2(-0.19, -0.37));\n"
     "        for (int i = 0; i < 12; i++) {\n"
     "            if (i >= u_nshadows) break;\n"
-    /* (characters receive too - each other's shadows and their own: the point is moved out along
-     * the surface's normal first so a surface doesn't shadow itself) */
-    "            vec3 at = u_lit != 0 ? v_pos + normalize(v_normal) * 0.35 : v_pos;\n"
-    "            vec4 lp = u_shadow_vp[i] * vec4(at, 1.0);\n"
+    "            vec4 lp = u_shadow_vp[i] * vec4(v_pos, 1.0);\n"
     "            if (lp.w <= 0.0) continue;\n"
     "            vec3 q = lp.xyz / lp.w * 0.5 + 0.5;\n"
     "            if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) continue;\n"
     "            float far = length(v_pos - u_shadow_info[i].xyz) / u_shadow_info[i].w;\n"
     "            float fade = 1.0 - smoothstep(1.0, 5.0, far);\n"
-    /* (a character's side turned from the light is dark by its lighting already: shadowed again
-     * it went near black, cut off hard along the line where the body turns away - its own
-     * shadow eased out toward that line instead) */
-    "            if (u_lit != 0) {\n"
-    "                vec3 sn = normalize(v_normal);\n"
-    "                if (dot(sn, u_eye - v_pos) < 0.0) sn = -sn;\n"
-    "                fade *= smoothstep(0.0, 0.35, dot(sn, normalize(u_shadow_light[i].xyz - v_pos)));\n"
-    "            }\n"
     /* (nothing to darken: the samples and the blockers - the costly part - not looked at) */
     "            if (!(fade > 0.0) || !(u_shadow_strength[i] > 0.0) || blocked(i, v_pos)) continue;\n"
     /* (sharp by the caster, softer the further it falls: the penumbra a lamp's size gives, not a
@@ -324,26 +326,33 @@ static const char *kMeshFs =
     "    }\n"
     "    c *= u_tint;\n"
     "    o_color = c;\n"
-    "    o_mask = vec2(u_mask * clamp(c.a, 0.0, 1.0), u_unfogged);\n"   /* (the mask: its alpha - the GS writes the frame's alpha, the bloom's strength, 0x80 = 1) */
+    "    o_mask = vec4(u_mask * clamp(c.a, 0.0, 1.0), u_unfogged, u_character != 0 ? 1.0 : 0.0, 0.0);\n"   /* (the mask: its alpha - the GS writes the frame's alpha, the bloom's strength, 0x80 = 1) */
     "}\n";
 
-/* the shadow pass: depth only, from the light */
+/* the shadow pass: depth only, from the light; a cut-out (u_cut: hair, fur, torn cloth) only where
+ * its texture is there */
 static const char *kShadowVs =
     "#version 460 core\n"
     "layout(location = 0) in vec3 a_pos;\n"
+    "layout(location = 1) in vec2 a_st;\n"
     "layout(location = 3) in vec3 a_normal;\n"
     "layout(location = 0) uniform mat4 u_vp;\n"
     "layout(location = 1) uniform int u_skin;\n"
     "layout(location = 2) uniform int u_nbones;\n"
     SKIN_GLSL
+    "out vec2 v_st;\n"
     "void main() {\n"
+    "    v_st = a_st;\n"
     "    vec3 pos = a_pos, normal;\n"
     "    if (u_skin != 0) skinned(pos, normal);\n"
     "    gl_Position = u_vp * vec4(pos, 1.0);\n"
     "}\n";
 static const char *kShadowFs =
     "#version 460 core\n"
-    "void main() {}\n";
+    "in vec2 v_st;\n"
+    "layout(location = 3) uniform int u_cut;\n"
+    "layout(binding = 0) uniform sampler2D u_tex;\n"
+    "void main() { if (u_cut != 0 && texture(u_tex, v_st).a < 0.5) discard; }\n";
 
 #define SHADOW_SIZE 1024
 
@@ -585,6 +594,15 @@ float render_aspect(void) {
     return h > 0 ? (float)w / (float)h : 1.0f;
 }
 
+void render_wide_frame(int w, int h, float frame[4]) {
+    float most = (float)h * (gRender.aspect == 1 ? 4.0f / 3.0f : 16.0f / 9.0f);
+
+    frame[2] = most < (float)w ? most : (float)w;
+    frame[3] = frame[2] * 3.0f / 4.0f;
+    frame[0] = ((float)w - frame[2]) / 2.0f;
+    frame[1] = ((float)h - frame[3]) / 2.0f;
+}
+
 void render_camera(const Mat4 *proj, const Mat4 *view, Vec3 eye, float znear, float zfar) {
     Vec3 l = vec3_norm(gRender.light_dir);
 
@@ -660,6 +678,7 @@ static void quad_draw(const Mat4 *vp, const Vec3 q[4]) {   /* (corners 0 1 2 3: 
     glNamedBufferSubData(sQuadVbo, 0, sizeof(v), v);
     glProgramUniformMatrix4fv(R.shadow_prog, 0, 1, GL_FALSE, vp->m);
     glProgramUniform1i(R.shadow_prog, 1, 0);
+    glProgramUniform1i(R.shadow_prog, 3, 0);
     glUseProgram(R.shadow_prog);
     glBindVertexArray(sQuadVao);
     glDrawArrays(GL_TRIANGLES, 0, 6);
@@ -682,7 +701,10 @@ void render_reflect_begin(const Mat4 *vp, const Vec3 q[4]) {
     glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
     glDepthMask(GL_FALSE);
     glDepthFunc(GL_LEQUAL);
+    glEnable(GL_POLYGON_OFFSET_FILL);   /* (a little forward, as hg's mask: it lies in the glass's or the floor's own plane) */
+    glPolygonOffset(-1.0f, -4.0f);
     quad_draw(vp, q);
+    glDisable(GL_POLYGON_OFFSET_FILL);
     glStencilFunc(GL_EQUAL, 1, 0xFF);   /* its depth pushed to the back there */
     glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
     glDepthFunc(GL_ALWAYS);
@@ -741,7 +763,8 @@ int render_shadow_add(const Mat4 *light_vp, Vec3 center, float radius, float str
     return i;
 }
 
-void render_shadow_mesh(const GpuMesh *g, const MeshDraw *d, int nd) {
+void render_shadow_mesh(const GpuMesh *g, const MeshDraw *d, int nd, const GpuTexture *textures, int ntextures,
+                        const uint32_t groups[8]) {
     int i;
 
     if (g->vao == 0) {
@@ -753,10 +776,19 @@ void render_shadow_mesh(const GpuMesh *g, const MeshDraw *d, int nd) {
         glBindTextureUnit(2, R.bone_tex);
     }
     glBindVertexArray(g->vao);
-    for (i = 0; i < nd; i++) {
-        if (!d[i].blend) {   /* (the cut-outs - fringes, lashes - cast nothing) */
-            glDrawArrays(GL_TRIANGLES, d[i].first, d[i].count);
+    glBindSampler(0, R.sampler);
+    for (i = 0; i < nd; i++) {   /* (the parts shown; the cut-outs too: most of Fiona's hair is one) */
+        const MeshDraw *x = &d[i];
+        GLuint tex = x->texture >= 0 && x->texture < ntextures ? textures[x->texture] : 0;
+
+        if ((x->group != 0 && !(groups[x->group >> 5] >> (x->group & 31) & 1)) || x->mask || x->additive) {
+            continue;
         }
+        glProgramUniform1i(R.shadow_prog, 3, x->blend && tex != 0);
+        if (x->blend && tex != 0) {
+            glBindTextureUnit(0, tex);
+        }
+        glDrawArrays(GL_TRIANGLES, x->first, x->count);
     }
     glBindVertexArray(0);
 }
@@ -1039,9 +1071,9 @@ static float sTint[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 /* the mesh shader's per-draw switches, as last set: only a change sent (a room is hundreds of
  * draws, most alike - each call a trip through the driver, the dearer on an older GPU) */
 static struct {
-    int use_tex, solid_tex, lit, coverage, receive, skin, nbones;
+    int use_tex, solid_tex, lit, coverage, receive, character, skin, nbones, placed;
     float mask, tint[4];
-} sSet = {-1, -1, -1, -1, -1, -1, -1, -1.0f, {-1.0f, -1.0f, -1.0f, -1.0f}};
+} sSet = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1.0f, {-1.0f, -1.0f, -1.0f, -1.0f}};
 
 static void set_int(int *was, GLint loc, int v) {
     if (*was != v) {
@@ -1057,11 +1089,12 @@ static void set_mask(float v) {
     }
 }
 
-static void draw_switches(int use_tex, int solid_tex, int lit, int coverage, int receive, float mask) {
+static void draw_switches(int use_tex, const MeshDraw *x, int coverage, int receive, float mask) {
     set_mask(mask);
     set_int(&sSet.use_tex, U_USE_TEX, use_tex);
-    set_int(&sSet.solid_tex, U_SOLID_TEX, solid_tex);
-    set_int(&sSet.lit, U_LIT, lit);
+    set_int(&sSet.solid_tex, U_SOLID_TEX, x->solid_tex);
+    set_int(&sSet.lit, U_LIT, x->lit);
+    set_int(&sSet.character, U_CHARACTER, x->character);
     set_int(&sSet.coverage, U_COVERAGE, coverage);
     set_int(&sSet.receive, U_RECEIVE, receive);
 }
@@ -1094,6 +1127,16 @@ void render_mesh_tint(float r, float g, float b, float a) {
     sTint[1] = g;
     sTint[2] = b;
     sTint[3] = a < 0.0f ? 0.0f : a > 1.0f ? 1.0f : a;
+}
+
+void render_mesh_at(const Mat4 *view_proj, const Mat4 *place, const GpuMesh *g, const MeshDraw *d, int nd,
+                    const GpuTexture *textures, int ntextures, const uint32_t groups[8]) {
+    Mat4 mvp = mat4_mul(*view_proj, *place);
+
+    glProgramUniformMatrix4fv(R.mesh_prog, U_PLACE, 1, GL_FALSE, place->m);
+    set_int(&sSet.placed, U_PLACED, 1);
+    render_mesh(g, &mvp, d, nd, textures, ntextures, groups);
+    set_int(&sSet.placed, U_PLACED, 0);
 }
 
 void render_mesh(const GpuMesh *g, const Mat4 *mvp, const MeshDraw *d, int nd, const GpuTexture *textures,
@@ -1132,7 +1175,7 @@ void render_mesh(const GpuMesh *g, const Mat4 *mvp, const MeshDraw *d, int nd, c
         glColorMaski(0, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
         glColorMaski(1, GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
         glDepthMask(GL_TRUE);
-        draw_switches(tex != 0, x->solid_tex, x->lit, 0, 0, 0.0f);
+        draw_switches(tex != 0, x, 0, 0, 0.0f);
         glBindTextureUnit(0, tex);
         glDrawArrays(GL_TRIANGLES, x->first, x->count);
     }
@@ -1160,9 +1203,14 @@ void render_mesh(const GpuMesh *g, const Mat4 *mvp, const MeshDraw *d, int nd, c
             glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
         }
         glDepthMask(x->no_zwrite || x->mask ? GL_FALSE : GL_TRUE);
-        /* (only what writes depth says whether the room's fog is over it) */
-        glColorMaski(1, GL_TRUE, x->no_zwrite || x->mask ? GL_FALSE : GL_TRUE, GL_FALSE, GL_FALSE);
-        draw_switches(tex != 0, x->solid_tex, x->lit, coverage, !x->mask, x->mask ? 1.0f : 0.0f);
+        /* (only what writes depth says whether the room's fog is over it, and whether it is a character) */
+        glColorMaski(1, GL_TRUE, x->no_zwrite || x->mask ? GL_FALSE : GL_TRUE,
+                     x->no_zwrite || x->mask ? GL_FALSE : GL_TRUE, GL_FALSE);
+        /* (the characters' shadows fall on the room and its things, not on a character: the original
+         * draws them all in layer 6 - Model_DrawWithShadow 0x1F6870, Shadow_Queue 0x1F3530 - and takes
+         * them off the screen as it ends, in the slot of layer 7 - func_001B4F30, by Renderer_LayerBegin
+         * 0x1B5EC0 -; the characters come after, from layer $A (+0x152C), the layers drawn in order) */
+        draw_switches(tex != 0, x, coverage, !x->mask && !x->character, x->mask ? 1.0f : 0.0f);
         glBindTextureUnit(0, tex);
         glDrawArrays(GL_TRIANGLES, x->first, x->count);
         if (x->mask) {

@@ -222,7 +222,7 @@ static void check(const char *name, uint8_t *pck, size_t size) {
         same = a.nbones == b.nbones && a.nv == b.nv && a.nd == b.nd && a.motions_size == b.motions_size &&
                (a.bone_table == NULL) == (b.bone_table == NULL) &&
                (a.bone_table == NULL || memcmp(a.bone_table, b.bone_table, 256) == 0) &&
-               memcmp(a.v, b.v, sizeof(SkinVertex) * (size_t)a.nv) == 0 && memcmp(a.d, b.d, sizeof(MeshDraw) * (size_t)a.nd) == 0 &&
+               memcmp(a.v, b.v, sizeof(SkinVertex) * (size_t)a.nv) == 0 && memcmp(a.d, b.d, sizeof(MeshDraw) * (size_t)a.nd) == 0 && (a.nd == 0 || (a.d[0].lit && a.d[0].character)) &&
                (a.motions == NULL || memcmp(a.motions, b.motions, a.motions_size) == 0);
         for (i = 0; same && i < a.nbones; i++) {
             same = memcmp(&a.bones[i], &b.bones[i], sizeof(ModelBone)) == 0;

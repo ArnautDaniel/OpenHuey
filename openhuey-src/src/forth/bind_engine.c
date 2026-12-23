@@ -23,6 +23,7 @@
 #include "../platform/snddrv.h"
 #include "../platform/sound.h"
 #include "../platform/movie.h"
+#include "../platform/readahead.h"
 #include "../platform/music.h"
 #include "../platform/seq.h"
 
@@ -69,6 +70,14 @@ PRIM(p_room) {   /* ( id -- ) load a room */
     particles_new_room();   /* (the engine's own sparks and motes go with the room) */
 }
 PRIM(p_room_id) { PUSH(gEngine.room.id); }
+PRIM(p_read_ahead) {   /* ( addr len -- ) a file or folder of the data read in the background (platform/readahead.h) */
+    Cell n = POP(), a = POP();
+    char path[96];
+
+    snprintf(path, sizeof(path), "%.*s", (int)n, (const char *)a);
+    readahead(path);
+}
+PRIM(p_room_ahead) { readahead_room((int)POP()); }   /* ( room -- ) a room's files the same (-1: none) */
 PRIM(p_room_exists) { PUSH(room_exists((int)POP()) ? -1 : 0); }
 PRIM(p_room_bounds) {   /* ( F: -- lx ly lz hx hy hz ) the solid part's box */
     const RoomMesh *m = &gEngine.room.mesh;
@@ -1743,9 +1752,22 @@ PRIM(p_door_animating) {   /* ( exit -- flag ) its animation is still going (not
 
     PUSH(exit >= 0 && exit < ROOM_DOORS && gEngine.room.doors[exit].keys != NULL ? -1 : 0);
 }
+Mat4 engine_proj(const Engine *e) {
+    Mat4 proj = camera_proj(&e->camera, render_aspect());
+
+    if (cutscene_letterbox() && gRender.aspect != 1 && e->height > 0) {
+        float frame[4], zoom;
+
+        render_wide_frame(e->width, e->height, frame);
+        zoom = frame[3] / (float)e->height;
+        proj.m[0] *= zoom;
+        proj.m[5] *= zoom;
+    }
+    return proj;
+}
 /* ---- the open doors' light (room.h: room_door_shades, the lights' blockers) ---- */
 static RoomView engine_room_view(void) {
-    Mat4 proj = camera_proj(&gEngine.camera, render_aspect()), view = camera_view(&gEngine.camera);
+    Mat4 proj = engine_proj(&gEngine), view = camera_view(&gEngine.camera);
 
     return room_view(&proj, &view, gEngine.camera.pos, gEngine.camera.znear, gEngine.camera.zfar);
 }
@@ -1833,8 +1855,8 @@ PRIM(p_out_of_view) {   /* ( -- flag ) ( F: x y z -- ) outside the camera's view
 PRIM(p_to_screen) {   /* ( -- flag ) ( F: x y z -- sx sy ) a point of the room on the window (pixels;
                        * false: behind the camera) */
     float z = (float)FPOP(), y = (float)FPOP(), x = (float)FPOP();
-    float aspect = render_aspect(), ww = (float)gEngine.width, hh = (float)gEngine.height, pw = ww, ox = 0.0f;
-    Mat4 vp = mat4_mul(camera_proj(&gEngine.camera, aspect), camera_view(&gEngine.camera));
+    float ww = (float)gEngine.width, hh = (float)gEngine.height, pw = ww, ox = 0.0f;
+    Mat4 vp = mat4_mul(engine_proj(&gEngine), camera_view(&gEngine.camera));
     float cx = vp.m[0] * x + vp.m[4] * y + vp.m[8] * z + vp.m[12];
     float cy = vp.m[1] * x + vp.m[5] * y + vp.m[9] * z + vp.m[13];
     float cw = vp.m[3] * x + vp.m[7] * y + vp.m[11] * z + vp.m[15];
@@ -2560,6 +2582,16 @@ PRIM(p_cs_active) { PUSH(cutscene_active() ? -1 : 0); }
 PRIM(p_cs_total) { PUSH(cutscene_signal_total((int)POP())); }   /* ( bit -- n ) its count so far less one */
 PRIM(p_cs_next) { cutscene_next_event(); }   /* ( -- ) the scene to its next event's frame */
 PRIM(p_black_frame) { gEngine.black_frame = 1; }   /* ( -- ) the next picture black (under the 2D) */
+PRIM(p_letterbox) { PUSH(cutscene_letterbox() ? -1 : 0); }   /* ( -- flag ) a cutscene's picture between its bars */
+PRIM(p_wide_frame) {   /* ( -- x y w h ) the 4:3 frame whose picture between the bars fills the window */
+    float frame[4];
+    int i;
+
+    render_wide_frame(gEngine.width, gEngine.height, frame);
+    for (i = 0; i < 4; i++) {
+        PUSH((Cell)floorf(frame[i] + 0.5f));
+    }
+}
 PRIM(p_cs_letterbox_off) { cutscene_set_letterbox_off((int)POP() != 0); }   /* ( flag -- ) */
 
 PRIM(p_exit_area) {   /* ( exit -- area ) the event area of this room's exit (the room table) */
@@ -4053,10 +4085,31 @@ static int game_text(float x, float y, float scale, uint32_t rgba, const char *s
     return 1;
 }
 
+/* black round the picture between the letterbox's bars (Cutscene_Letterbox: 56 lines of 448 at the
+ * top and bottom of the frame) */
+static void letterbox_draw(void) {
+    float w = (float)gEngine.width, h = (float)gEngine.height, frame[4], top;
+
+    render_wide_frame(gEngine.width, gEngine.height, frame);
+    top = frame[1] + frame[3] * 56.0f / 448.0f;
+    render_blend_2d(RENDER_BLEND_NORMAL, 0);
+    if (top >= 0.5f) {
+        render_rect(0.0f, 0.0f, w, top, 0x000000FFu);
+        render_rect(0.0f, h - top, w, top, 0x000000FFu);
+    }
+    if (frame[0] >= 0.5f) {
+        render_rect(0.0f, 0.0f, frame[0], h, 0x000000FFu);
+        render_rect(w - frame[0], 0.0f, frame[0], h, 0x000000FFu);
+    }
+}
+
 static void ui_draw(void) {
     int l, i;
 
     for (l = 0; l < UI_LAYERS; l++) {
+        if (l == 1 && cutscene_letterbox()) {   /* (over the scenes' movies, layer 0: the original's 0x30 over 0x2C) */
+            letterbox_draw();
+        }
         for (i = 0; i < sUiN[l]; i++) {
             const UiItem *u = &sUi[l][i];
 
@@ -4097,12 +4150,6 @@ static void ui_draw(void) {
 void engine_draw_2d(Engine *e) {
     int i;
 
-    if (cutscene_letterbox()) {   /* (Cutscene_Letterbox: 56 lines of 448 at the top and bottom) */
-        float bar = (float)e->height * 56.0f / 448.0f;
-
-        render_rect(0.0f, 0.0f, (float)e->width, bar, 0x000000FFu);
-        render_rect(0.0f, (float)e->height - bar, (float)e->width, bar, 0x000000FFu);
-    }
     if (e->black_frame) {   /* (the renderer's rectangle over the screen, layer 0x33: alpha 0x80 is opaque) */
         render_rect(0.0f, 0.0f, (float)e->width, (float)e->height, 0x000000FFu);
         e->black_frame = 0;
@@ -4146,7 +4193,7 @@ void bind_engine(Forth *f) {
         Code code;
         const char *effect;   /* its stack effect: the scripts' code is checked with it (NULL: none fixed) */
     } prims[] = {
-        {"room", p_room, "( id -- )"}, {"route", p_route, "( from to kind max -- n )"}, {"route-avoiding", p_route_avoiding, "( from to kind max avoid -- n )"}, {"route-sides", p_route_sides, "( from from-way to want kind max avoid -- n )"}, {"exit-way", p_exit_way, "( room exit checked -- way )"}, {"route-door", p_route_door, "( i -- door )"}, {"door-open?", p_door_open, "( door -- flag )"}, {"world-exits-rebuild", p_exits_rebuild, "( -- )"}, {"door-exit-in", p_door_exit_in, "( door room -- exit | -1 )"}, {"door-leads", p_door_leads, "( door room -- room' | -1 )"}, {"exit-stand", p_exit_stand, "( exit -- flag ) ( F: -- F: x y z )"}, {"room-id", p_room_id, "( -- room )"}, {"room-exists?", p_room_exists, "( room -- flag )"},
+        {"room", p_room, "( id -- )"}, {"read-ahead", p_read_ahead, "( addr len -- )"}, {"room-ahead", p_room_ahead, "( room -- )"}, {"route", p_route, "( from to kind max -- n )"}, {"route-avoiding", p_route_avoiding, "( from to kind max avoid -- n )"}, {"route-sides", p_route_sides, "( from from-way to want kind max avoid -- n )"}, {"exit-way", p_exit_way, "( room exit checked -- way )"}, {"route-door", p_route_door, "( i -- door )"}, {"door-open?", p_door_open, "( door -- flag )"}, {"world-exits-rebuild", p_exits_rebuild, "( -- )"}, {"door-exit-in", p_door_exit_in, "( door room -- exit | -1 )"}, {"door-leads", p_door_leads, "( door room -- room' | -1 )"}, {"exit-stand", p_exit_stand, "( exit -- flag ) ( F: -- F: x y z )"}, {"room-id", p_room_id, "( -- room )"}, {"room-exists?", p_room_exists, "( room -- flag )"},
         {"room-bounds", p_room_bounds, "( F: -- lx ly lz hx hy hz )"}, {"room-cameras", p_room_cameras, "( -- n )"}, {"room-camera", p_room_camera, "( i -- ) ( F: -- F: ex ey ez fov-radians tx ty tz )"}, {"light-own", p_light_own, "( i -- )"}, {"light-scale", p_light_scale, "( i which -- ) ( F: k -- )"}, {"door-group?", p_door_group_q, "( exit group -- flag )"}, {"room-group?", p_room_group_q, "( group -- flag )"}, {"light@", p_light_fetch, "( i -- ) ( F: -- F: intensity shadow )"}, {"room-ambient", p_room_ambient, "( -- ) ( F: -- F: r g b )"}, {"lights-at", p_lights_at, "( -- l0 l1 l2 ) ( F: x y z -- )"}, {"look-on?", p_look_on, "( slot -- flag )"}, {"sprites", p_sprites_new, "( -- b )"}, {"sprites-free", p_sprites_free, "( b -- )"}, {"sprites-free-all", p_sprites_free_all, "( -- )"}, {"sprites-texture", p_sprites_texture, "( b group id palette -- )"}, {"sprites-cells", p_sprites_cells, "( b x y cw ch tw th frames -- )"}, {"sprites-flags", p_sprites_flags, "( b flags layer -- )"}, {"sprites-offset", p_sprites_offset, "( b -- ) ( F: cx cy -- )"}, {"sprites-corner", p_sprites_corner, "( b k -- ) ( F: x y z -- )"}, {"sprites-count", p_sprites_count, "( b n -- )"}, {"sprite!", p_sprite_store, "( b i rgba frame -- ) ( F: x y z w h rot -- )"}, {"sprites-uv", p_sprites_uv, "( b -- ) ( F: u0 v0 u1 v1 -- )"}, {"sprite-quad!", p_sprite_quad, "( b i rgba -- ) ( F: x0 y0 z0 x1 y1 z1 x2 y2 z2 x3 y3 z3 -- )"}, {"door-group!", p_door_group, "( group flag -- )"}, {"room-group!", p_room_group, "( group flag -- )"}, {"floor-below", p_floor_below, NULL},
         {"nav-tris", p_nav_tris, "( -- n )"}, {"nav-tri", p_nav_tri, "( -- ) ( -- tri | -1 ) ( F: x y z -- )"}, {"tri-center", p_tri_center, "( tri -- ) ( F: -- F: x y z )"}, {"tri-floor", p_tri_floor, "( tri -- ) ( F: x z -- F: y )"}, {"tri-normal", p_tri_normal, "( tri -- ) ( F: -- F: x y z )"},
         {"exit-tri", p_exit_tri, "( exit which -- tri | -1 )"}, {"exit-leads", p_exit_leads, "( exit -- room exit' | -1 -1 )"}, {"room-exit-door", p_room_exit_door, "( room exit -- door | -1 )"}, {"room-exit-leads", p_room_exit_leads, "( room exit -- room' exit' | -1 -1 )"}, {"door-sides", p_door_sides, "( door -- room0 exit0 tri0 room1 exit1 tri1 )"}, {"room-exit-tri", p_room_exit_tri, "( room exit which -- tri )"}, {"hud", p_hud, "( addr len -- )"}, {"ui-clear", p_ui_clear, "( layer -- )"}, {"ui-image", p_ui_image, "( layer x y w h group id csa u v uw vh rgba -- )"}, {"tex-bank", p_tex_bank, "( addr len group -- flag )"}, {"tex-info", p_tex_info, "( group id -- w h tex )"}, {"ui-rect", p_ui_rect, "( layer x y w h rgba -- )"}, {"ui-text", p_ui_text, "( layer addr len x y rgba scale -- )"}, {"text-width", p_text_width, "( addr len scale -- px )"}, {"ui-movie", p_ui_movie, "( layer x y w h -- )"}, {"ui-held", p_ui_held, "( layer x y w h -- )"}, {"movie-hold", p_movie_hold, "( -- flag )"}, {"movie-unhold", p_movie_unhold, "( -- )"}, {"cast-as", p_cast_as, "( id model -- )"}, {"chars-hide", p_chars_hide, "( -- )"}, {"cast-model", p_cast_model, "( id -- model | -1 )"}, {"scene-has?", p_scene_has, "( model -- flag )"}, {"model-file", p_model_file, "( model -- addr len )"}, {"nav-move", p_nav_move, "( F: x y z dx dz climb radius -- F: x' y' z' )"}, {"nav-nearest", p_nav_nearest, "( F: x y z -- F: x' y' z' )"}, {"nav-at", p_nav_at, NULL}, {".room", p_room_info, "( -- )"},
@@ -4187,7 +4234,7 @@ void bind_engine(Forth *f) {
         {"on-tick", p_on_tick, "( xt -- )"}, {"off-tick", p_off_tick, "( xt -- )"}, {"ticks", p_ticks, "( -- ticks )"}, {"dt", p_dt, "( F: -- F: seconds )"},
         {"on-draw", p_on_draw, "( xt -- )"}, {"off-draw", p_off_draw, "( xt -- )"}, {"pen-color", p_pen_color, "( rgba -- )"},
         {"pen-scale", p_pen_scale, "( n -- )"}, {"draw-text", p_draw_text, "( addr len x y -- )"}, {"draw-rect", p_draw_rect, "( x y w h -- )"},
-        {"screen-size", p_screen_size, "( -- w h )"}, {"char-size", p_char_size, "( -- w h )"}, {"n>s", p_n_to_s, "( n -- addr len )"}, {"h>s", p_h_to_s, "( n -- addr len )"}, {"f>s$", p_f_to_s, "( places -- addr len ) ( F: x -- )"},
+        {"screen-size", p_screen_size, "( -- w h )"}, {"wide-frame", p_wide_frame, "( -- x y w h )"}, {"letterbox?", p_letterbox, "( -- flag )"}, {"char-size", p_char_size, "( -- w h )"}, {"n>s", p_n_to_s, "( n -- addr len )"}, {"h>s", p_h_to_s, "( n -- addr len )"}, {"f>s$", p_f_to_s, "( places -- addr len ) ( F: x -- )"},
         {"gfx", p_gfx, "( -- addr )"}, {"room-look", p_look, "( -- addr )"}, {"room-look-reset", p_look_reset, "( -- )"}, {"look-set", p_look_set, "( slot addr n -- )"}, {"look-keep", p_look_keep, "( -- )"}, {"look-kept", p_look_kept, "( -- )"}, {"look-plain", p_look_plain, "( -- )"}, {"look@", p_look_get, "( slot addr -- n )"}, {"user-dir", p_user_dir, "( -- addr len )"}, {"language", p_language, "( -- i )"}, {"language!", p_language_set, "( i -- )"}, {"language-present?", p_language_present, "( i -- flag )"}, {"language-code", p_language_code, "( i -- addr len )"}, {"testing?", p_testing, "( -- flag )"}, {"hga-version", p_hga_version, "( -- addr len )"}, {"actor-part-show", p_actor_part_show, "( model part on -- )"}, {"actor-settle", p_actor_settle, "( model -- )"}, {"doorway-faded", p_doorway_faded, "( model -- ) ( F: -- F: f )"}, {"file-exists?", p_file_exists, "( addr len -- flag )"}, {"to-file", p_to_file, "( addr len -- )"}, {"append-file", p_append_file, "( addr len -- )"}, {"make-dir", p_make_dir, "( addr len -- flag )"}, {"zip-files", p_zip_files, "( names len dir len zip len -- flag )"}, {"zip-has?", p_zip_has, "( name len zip len -- flag )"}, {"date-time", p_date_time, "( -- addr len )"},
         {"end-file", p_end_file, "( -- )"}, {"xt>name", p_xt_to_name, "( xt -- addr len )"},
         {"clear-color", p_clear_color, "( F: r g b -- )"}, {"out-of-view?", p_out_of_view, "( -- flag ) ( F: x y z -- )"}, {"screenshot", p_screenshot, "( addr len -- )"}, {"screenshot-pending?", p_screenshot_pending, "( -- flag )"}, {"gl-low?", p_gl_low, "( -- flag )"}, {"console!", p_console, "( flag -- )"}, {"console-type", p_console_type, "( addr len -- )"}, {"console-log", p_console_log, "( n -- )"},

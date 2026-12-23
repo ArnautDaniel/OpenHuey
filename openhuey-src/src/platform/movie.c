@@ -559,6 +559,22 @@ static void ply_close(Ply *p) {
 
 static int sGameClock;   /* the clock by game ticks (headless runs: the same frames each time) */
 
+/* the frame to show now. By real time a tick comes a little early or late, and the clock starts
+ * right on a frame's edge (29.97 of them a second to the game's 30 ticks: it stays by it for
+ * seconds): the frame the clock is in was one shown twice, then one skipped, over and over. So the
+ * next frame is shown up to half a frame early, and one skipped only once it is 1.5 late. */
+static int frame_due(const Ply *p) {
+    double at = p->clock * (p->fps > 0.0 ? p->fps : 30.0), ahead = at - p->shownNo;
+
+    if (p->shownNo < 0) {
+        return 0;
+    }
+    if (sGameClock) {
+        return (int)at;
+    }
+    return ahead < 0.5 ? p->shownNo : ahead < 2.5 ? p->shownNo + 1 : (int)at;
+}
+
 /* advance the clock and the frames to it: by real time, or (sGameClock) by the ticks given - a
  * game tick is 1/30 s */
 static void ply_update(Ply *p, int ticks) {
@@ -572,7 +588,7 @@ static void ply_update(Ply *p, int ticks) {
     }
     p->lastTick = now;
     for (;;) {
-        int due = p->shownNo < 0 ? 0 : (int)(p->clock * (p->fps > 0.0 ? p->fps : 30.0));
+        int due = frame_due(p);
 
         if (p->shownNo >= 0 && p->shownNo >= due) {
             break;

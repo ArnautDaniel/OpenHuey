@@ -659,7 +659,13 @@ and the kneel around the message).
   and `wait-fade` waits on the room's `fading`. (The kinds' music bits fade the stage music with it: `fade-music`.)
 - **Movies** are the engine's (one at a time): `movie-play` opens the room's string paused (its
   class picks the compositing and whether it is drawn), `movie-volume` starts it, `movie-param`,
-  `movie-playing?`. The room draws a drawn class's picture on UI layer 0 (`ui-movie`).
+  `movie-playing?`. The room draws a drawn class's picture on UI layer 0 (`ui-movie`). The filmed
+  shots (`opaque-when-movie`: EV0002, 4, 5, 8, 21) and the opening are 16:9 pictures between black
+  bars, and so are the scenes themselves (their letterbox): `wide-frame` fills the window with the
+  picture, the bars outside it - the scenes' camera, movies and subtitles alike, the movies' effects
+  (water, fire, fog) being drawn to fit the scene's frame. The setting's 4:3 picture keeps the bars.
+  A movie runs by real time, its next frame shown when it is the nearest to the clock (`frame_due`,
+  `platform/movie.c`): a tick a little early or late neither repeats a frame nor skips one.
 - **Cutscenes** are the C director's, cast from the characters' models: each character says
   which it is (`cast-as`: Fiona at her spawn, Hewie as he joins and parts). `cutscene-start`
   loads the room's scene and broadcasts `scene` on (Fiona is hands-off). The characters the scene
@@ -673,7 +679,7 @@ and the kneel around the message).
   defined (Cutscene_RestoreGroups - their place and turn; castle-2f-3's picture `a_nozoki` after
   the change of clothes, `tests/story/test_scene_groups.fs`). `cutscene-control`'s 13
   ops step it, its cues, the movie, the subtitles (op 12 turns the prepared message's pages -
-  drawn on layer 4), and op 8 ends it (`scene` off, the camera back). The conditions:
+  drawn on layer 4, scaled with the window, about the original's place: centred, at 363/448 of the height), and op 8 ends it (`scene` off, the camera back). The conditions:
   `cutscene-mode?`, `-cue-reached?`, `-event?`, `-passed?`, `-near-end?`, `-shot?`.
 - **Music** goes to the `music` actor: `bgm`, `music`, `music-stage`, `music-stage-end`.
 - **Motion events:** each character's `moving` now carries its motion's event keys
@@ -709,7 +715,8 @@ Checked by `tests/story/test_effects.fs` (10 tests).
 
 **The start of a game** (`scripts/opening.fs`, 2026-10-08): the title (from new-src: Hewie lying
 in the warm light, NEW GAME / LOAD GAME / OPTIONS - and once a game has been cleared HARD MODE
-(story flag $AF) and EXTRAS (room $37 straight) - / QUIT; with a European disc's library LANGUAGE
+(story flag $AF) and EXTRAS (room $37 straight) - / QUIT; after OPTIONS, OpenHuey's PC SETTINGS (graphics.fs, F1's menu:
+the arrows or the left stick, the cross changes, L1 / R1 by ten, the triangle back); with a European disc's library LANGUAGE
 too (after OPTIONS: `scripts/languages.fs`, its language screen's art; docs/library-and-mods.md
 "Languages"; `tests/title/languages.fs`); a new game: he gets up and barks;
 `tests/story/test_title.fs`), the opening movie

@@ -202,6 +202,9 @@ static int load_scripts(Forth *f) {
 #define SHARE_LEAST 0.04f  /* (less: no shadow) */
 #define SHOWN_STEP 0.05f   /* (a shadow's darkness changes at most this a frame: a fade, never a jump) */
 
+/* (a light whose shadows reach under 1 casts none: Shadow_Draw) */
+static int casts_shadows(const RoomLight *l) { return l->shadow >= 1.0f; }
+
 /* a light's brightness at a point, as room_lights_at weighs it (0: none there) */
 static float light_score(const Room *r, int i, Vec3 at, uint32_t mask) {
     const RoomLight *l = &r->lights[i];
@@ -217,32 +220,40 @@ static float light_score(const Room *r, int i, Vec3 at, uint32_t mask) {
     return fmaxf(score, 0.0f);
 }
 
-/* a shadow from light l (a view from it, fitted round the actor and reaching the floor beyond) */
+#define SHADOW_NEAREST 1.5f   /* (of the actor's radius) */
+
+/* a shadow from light l (a view from it, fitted round the actor and reaching the floor beyond). By
+ * a lamp the view is from further back the same way: the original's falls straight along the line
+ * from the light to the body, however near it is (Shadow_Draw) */
 static void cast_shadow(Actor *a, const RoomLight *l, Vec3 center, float radius, float strength) {
     Vec3 dir = vec3_sub(center, l->pos), up;
     float dist = vec3_len(dir);
     Mat4 proj, view, vp;
     int slot;
 
-    if (l->shadow < 1.0f || dist < radius * 1.5f) {
-        return;   /* (a light whose shadows reach under 1 casts none: Shadow_Draw; or the light is inside it) */
+    if (!casts_shadows(l)) {
+        return;
     }
-    dir = vec3_scale(dir, 1.0f / dist);
+    dir = dist > 0.01f ? vec3_scale(dir, 1.0f / dist) : vec3(0, -1, 0);
+    dist = fmaxf(dist, radius * SHADOW_NEAREST);
     up = fabsf(dir.y) > 0.95f ? vec3(1, 0, 0) : vec3(0, 1, 0);
-    proj = mat4_perspective(2.0f * atanf(radius * 1.25f / dist), 1.0f, fmaxf(1.0f, dist - radius * 2.0f),
+    /* (all of the ball round it in the view, by the ball's edge as seen from the light, not its middle's
+     * width: from a lamp near by the head, nearer the light, fell outside and its shadow was cut off) */
+    proj = mat4_perspective(2.0f * asinf(fminf(radius * 1.25f / dist, 0.9f)), 1.0f, fmaxf(1.0f, dist - radius * 2.0f),
                             dist + radius * 6.0f + 200.0f);
-    view = mat4_look(l->pos, dir, up);
+    view = mat4_look(vec3_sub(center, vec3_scale(dir, dist)), dir, up);
     vp = mat4_mul(proj, view);
     slot = render_shadow_add(&vp, center, radius, strength, vec3(l->pos.x, l->pos.y + 5.0f, l->pos.z), l->shadow);
     if (slot >= 0 && !a->shadow_off) {
-        render_shadow_mesh(&a->gpu, a->model.d, a->model.nd);
+        render_shadow_mesh(&a->gpu, a->model.d, a->model.nd, a->textures, a->ntextures, a->parts_shown);
     }
 }
 
 static void light_actor(Engine *e, Actor *a) {
     const Room *r = &e->room;
     Vec3 center = actor_center(a);
-    float radius = actor_radius(a), score[16] = {0}, wanted[16], total = 0.0f, base, lum, fall = 1.0f, h, cut, sum;
+    float radius = actor_radius(a), score[16] = {0}, wanted[16], total = 0.0f, base, lum, fall = 1.0f, h, cut, sum,
+          casting = 0.0f;
     const RoomLight *l;
     int pick[SHADOWS_PER_ACTOR + 1], drawn[SHADOWS_DRAWN], tri, i, j, k, n = r->nlights < 16 ? r->nlights : 16;
     uint32_t mask;
@@ -272,12 +283,13 @@ static void light_actor(Engine *e, Actor *a) {
             a->shadow_share[i] += (want - a->shadow_share[i]) * SHARE_EASE;
         }
     }
-    /* the shares' top two, and the next: the two wanted by how far each is above that third, so a
-     * light taking over second place starts from nothing as the one it passes goes to nothing */
+    /* of the lights that cast any (the others - a glow, a fill - take no shadow's place): the shares'
+     * top two, and the next: the two wanted by how far each is above that third, so a light taking
+     * over second place starts from nothing as the one it passes goes to nothing */
     for (k = 0; k <= SHADOWS_PER_ACTOR; k++) {
         pick[k] = -1;
         for (i = 0; i < n; i++) {
-            int taken = 0, j;
+            int taken = !casts_shadows(&r->lights[i]), j;
 
             for (j = 0; j < k; j++) {
                 taken |= pick[j] == i;
@@ -289,6 +301,7 @@ static void light_actor(Engine *e, Actor *a) {
     }
     for (i = 0; i < 16; i++) {
         wanted[i] = 0.0f;
+        casting += i < n && casts_shadows(&r->lights[i]) ? a->shadow_share[i] : 0.0f;
     }
     cut = pick[SHADOWS_PER_ACTOR] >= 0 ? a->shadow_share[pick[SHADOWS_PER_ACTOR]] : 0.0f;
     for (sum = 0.0f, k = 0; k < SHADOWS_PER_ACTOR; k++) {
@@ -302,7 +315,8 @@ static void light_actor(Engine *e, Actor *a) {
         }
         lum = (0.3f * l->color.x + 0.6f * l->color.y + 0.1f * l->color.z) * l->intensity / 128.0f;
         base = gRender.shadow_strength * fminf(1.0f, fmaxf(0.6f, lum * fall * 4.0f)) *
-               (e->extra.on ? fminf(1.0f, e->extra.scale) : 1.0f);   /* (a scene's dimmed lights cast less) */
+               (e->extra.on ? fminf(1.0f, e->extra.scale) : 1.0f) *   /* (a scene's dimmed lights cast less) */
+               fminf(1.0f, casting * 2.0f);   /* (and those that give less than half of the light on it) */
         for (k = 0; k < SHADOWS_PER_ACTOR; k++) {
             if (pick[k] >= 0) {   /* (two lights alike: each a little lighter than one alone) */
                 wanted[pick[k]] = base * fminf(1.0f, fmaxf(0.0f, a->shadow_share[pick[k]] - cut) / sum * 1.5f);
@@ -575,7 +589,7 @@ static void draw_props(Engine *e, const Mat4 *vp) {
         Prop *p = props_get(i);
         int idx[3] = {-1, -1, -1};
         Vec3 c;
-        Mat4 mvp;
+        Mat4 place;
 
         if (p == NULL || !p->shown || (p->room >= 0 && p->room != e->room.id)) {
             continue;
@@ -589,8 +603,8 @@ static void draw_props(Engine *e, const Mat4 *vp) {
             room_lights_at(&e->room, c, idx);
         }
         lights_for(e, idx, c);
-        mvp = mat4_mul(*vp, props_matrix(p));
-        render_mesh(&p->gpu, &mvp, p->d, p->nd, p->tex, p->ntex, kAll);
+        place = props_matrix(p);
+        render_mesh_at(vp, &place, &p->gpu, p->d, p->nd, p->tex, p->ntex, kAll);
     }
 }
 
@@ -697,7 +711,7 @@ static void draw(Engine *e) {
     }
     render_shadows_end();
     render_begin(e->width, e->height, e->clear);
-    proj = camera_proj(&e->camera, render_aspect());
+    proj = engine_proj(e);
     view = camera_view(&e->camera);
     vp = mat4_mul(proj, view);
     render_camera(&proj, &view, e->camera.pos, e->camera.znear, e->camera.zfar);

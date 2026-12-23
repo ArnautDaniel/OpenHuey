@@ -389,6 +389,7 @@ static int draw_from(const char *w, MeshDraw *d) {
         (&d->part)[i] = (uint8_t)v[i];   /* (part, blend, additive, no_zwrite, group, solid_tex, lit, mask) */
     }
     d->texture = v[8];
+    d->character = 1;   /* (as model.c's) */
     return 1;
 }
 

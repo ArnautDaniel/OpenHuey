@@ -84,13 +84,30 @@ hide them. Room, door and placed draws drop a triangle with a corner outside the
 volume, as their microprograms do (`D_003A7530` and the placed kinds': CLIP, FCAND, ADC -
 `render_mesh_ps2_clip`).
 
+The characters' shadows (`main.c` `light_actor`, `cast_shadow`) fall on the room, its doors and
+objects, and a mod's props, each where it stands (`render_mesh_at`) - never on a character (`MeshDraw.character`: a model file's), their own
+or another's. The original queues them all in layer 6, whatever the character's own
+(`Model_DrawWithShadow` 0x1F6870, `Shadow_Queue` 0x1F3530), and takes them off the screen as it ends,
+in layer 7's slot (`Renderer_LayerBegin` 0x1B5EC0, its setup `func_001B4F30`); the characters are
+drawn after, from layer $A (+0x152C), the layers in order.
+However near the light, one is cast, straight along the line from it to the body (`Shadow_Draw` has
+no least distance): by a lamp our view from the light is from further back the same way, or it
+couldn't hold the whole body. A light whose shadows reach under 1 casts none, nor takes the place of
+one that does.
+
 The room's lights (section 4): without one, no lights and the ambient 128 (`Lights_Reset`). A
 character off the nav mesh takes light 0 alone, wherever it reaches (`Lights_ForModel`).
 
 ## Design notes
 
 - The original loaded the next room into a second slot ahead of time (`exit-prepare`, event
-  0x01). We load at once; the two-slot streaming is not needed on PC.
+  0x01). We load at once, between two frames - which must take less than one: the files of the
+  rooms behind the exits, the spare's and the room's scenes (its strings' EV and DE folders) are
+  read ahead on a thread while the room is played (`room-ahead`, `read-ahead`:
+  `platform/readahead.h`), so the load finds them in the system's cache. The rooms' pictures
+  are decoded ahead there too, and the last ones decoded are kept (`data/pictures.h`: up to a
+  16th of the computer's memory, 1 GB at most), so a room gone back to doesn't decode its own
+  again; what isn't kept is decoded on several threads (`texbank_images`).
 - The fade is not part of the change in the original: the door animation and the scripts do
   it. It is the same here.
 - Room changes the story makes (a cutscene moving Fiona somewhere) are `go-to-room`.

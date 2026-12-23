@@ -5,7 +5,7 @@
 \ file opens and closes it, gives the keys to what is showing and draws it. Also the tab that
 \ slides in when the story hands her an item (the scripts' 0xBE, SubScreen_DrawTab).
 IN: subscreen
-USING: engine game-state actors messages keys facts flag-names items items.tables ps2-screen subscreen.state subscreen.art subscreen.input subscreen.box subscreen.lists subscreen.map subscreen.options subscreen.plate subscreen.slots subscreen.saving subscreen.costumes subscreen.extras subscreen.galleries ;
+USING: engine game-state actors messages keys facts flag-names items items.tables ps2-screen subscreen.state subscreen.art subscreen.input subscreen.box subscreen.lists subscreen.map subscreen.options subscreen.plate subscreen.slots subscreen.saving subscreen.costumes subscreen.extras subscreen.galleries graphics ;
 
 <PRIVATE
 \ ---- which art is in the background group: the menu's, the plate's, the slot machine's ----
@@ -120,7 +120,8 @@ USING: engine game-state actors messages keys facts flag-names items items.table
     1 frames +!  stage @ shut <> if  broadcast menu-frame  then
     stage @ case
         opening of  16 openness +!  openness @ 128 >= if  128 openness !  up stage !  then  sub-volume  endof
-        up of  menu-keys  select-button button-pressed? the-menu @ and if  close-menu  then  endof   \ (the menu's alone: SubScreen_StateRun)
+        up of  showing? if  draw exit  then   \ (OpenHuey's settings over it: the keys theirs)
+            menu-keys  select-button button-pressed? the-menu @ and if  close-menu  then  endof   \ (the menu's alone: SubScreen_StateRun)
         closing of
             openness @ 128 = quiet @ 0= and if  se-close  then
             -32 openness +!  openness @ 0 max openness !  sub-volume  openness @ 0> 0= if  shut-menu exit  then  endof

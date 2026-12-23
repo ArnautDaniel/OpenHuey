@@ -51,6 +51,26 @@ testing ... one that ends by itself is no longer the scene's: a later activity i
 T{ [: story.kit:scene-acts @  story.kit:scene-acts-end  ['] goes-on story.kit:running? ;] in-room -> 0 -1 }T
 [: ['] goes-on story.kit:stop-doing ;] in-room
 
+testing the subtitles: as big as the message window's letters for this screen, about y 363 of 448, always on it
+: scene-place ( xt -- x )  s" scenes" actor-named enter  execute  leave-actor ;
+: high ( n -- y )  screen-size nip * 448 / ;   \ (of the original's 448 lines)
+T{ [: 0 scenes:subtitle-scale ;] scene-place -> screen-size nip 224 / 1 max }T
+T{ 24 scenes:subtitle-top -> 363 high 12 - }T
+T{ screen-size nip 100 - scenes:subtitle-top 100 <= -> -1 }T
+
+testing a movie filmed wide: its picture (the frame's middle 3/4) as big as the window lets it be, in the middle
+: wide-picture ( -- w h )  wide-frame 3 * 4 / 2swap 2drop ;
+: window-wide ( -- w h )  screen-size {: w h :}  h 16 * 9 / w min  dup 9 * 16 / ;
+T{ wide-picture -> window-wide }T
+T{ letterbox?  scenes:frame-now -> 0 ps2-screen:middle-4:3 }T
+: middle ( x y w h -- x y )  {: x y w h :}  x w 2/ +  y h 2/ + ;
+T{ wide-frame middle -> 0 0 screen-size middle }T
+T{ 1 gfx gfx.aspect l!  wide-frame  0 gfx gfx.aspect l! -> ps2-screen:middle-4:3 }T
+
+testing a long scene's subtitles: every page its own (the last held all those past 16, one over another)
+castle-1f-4 room!  5 run-frames
+T{ 0 message-layout  dup 16 >  swap 1- message-lines -> -1 1 }T
+
 full-suite   \ (on: waits, scenes, walks - the full run's)
 
 testing the scene (Hewie freed from the wire, at night): the movie, the cutscene, Fiona in it, its subtitles
@@ -60,6 +80,7 @@ front-garden-3 room!  60 run-frames
 : subtitles ( -- msg )  s" scenes" actor-named enter  scenes:subtitles @  leave-actor ;
 circle press
 T{ 600 [: cutscene-active? ;] within  movie-status  in-scene?  subtitles -> -1 1 -1 0 }T
+T{ letterbox?  scenes:frame-now -> -1 wide-frame }T   \ (its camera, movie and subtitles in the original's frame)
 T{ 90 [: bgm-playing $FF = ;] within -> -1 }T   \ (faded out with the scene's fade)
 
 testing the movie pause: Start opens it, Cancel skips - the scene's script ends it

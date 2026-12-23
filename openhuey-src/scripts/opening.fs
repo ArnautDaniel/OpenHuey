@@ -4,7 +4,7 @@
 \   the menu - NEW GAME / LOAD GAME / OPTIONS, and once a game has been cleared HARD MODE (a new
 \   game in hard mode: story flag $AF) and EXTRAS (straight into the extras room, $37); QUIT
 \   (Up / Down, the cross; SceneTitle_SeqMenu). OpenHuey's own: LANGUAGE (a library from the
-\   European disc: languages.fs), MINI-GAME (with EXTRAS), MODS (when there are mods), UPDATE (a
+\   European disc: languages.fs), PC SETTINGS (graphics.fs, as F1), MINI-GAME (with EXTRAS), MODS (when there are mods), UPDATE (a
 \   release build's: updater.fs), and mods' entries (title-menu-hook).
 \   A new game: he gets up and barks.
 \   Load Game: the save slots (as the save point's: their places and times), the cross loads one
@@ -16,13 +16,13 @@
 \   variable $26 = 1, Hewie's $27 = 0), room $2A - whose entering script does the rest.
 \ Without a window (tests, screenshots) the game starts at once.
 IN: opening
-USING: engine game-state actors messages keys vectors room-names facts flag-names ps2-screen saves subscreen.art subscreen.saving mods.menu updater languages ;
+USING: engine game-state actors messages keys vectors room-names facts flag-names ps2-screen saves subscreen.art subscreen.saving mods.menu updater languages graphics ;
 
 6 constant movie-layer   7 constant menu-layer   \ (over everything)
 
 \ its stages: the menu; he gets up; he barks; the opening movie; the game started; the save slots;
-\ the options up; the mods menu; the updater; the languages
-enum: opening-stage  on-menu getting-up barking opening-movie started on-slots on-options on-mods on-update on-language ;
+\ the options up; the mods menu; the updater; the languages; OpenHuey's settings
+enum: opening-stage  on-menu getting-up barking opening-movie started on-slots on-options on-mods on-update on-language on-settings ;
 
 state: opening-state
   cell field stage       \ (enum: opening-stage)
@@ -89,7 +89,7 @@ create spot  -258e f, -10e f, 174e f,   \ (on the circle, between the scarecrows
 \ (MODS, hga's own: only when there are mods in mods/ - the mods menu, mods/menu.fs)
 \ (UPDATE, OpenHuey's own: a release build's only - updater.fs)
 \ (LANGUAGE, OpenHuey's own: only with the European disc's languages - languages.fs)
-enum: menu-entry  e-new e-load e-options e-language e-hard e-extras e-mini e-mods e-update e-quit e-mod ;
+enum: menu-entry  e-new e-load e-options e-settings e-language e-hard e-extras e-mini e-mods e-update e-quit e-mod ;
 : cleared? ( -- flag )  0 resident-flag? ;
 create entries 16 cells allot   variable #entries
 : +entry ( e -- )  #entries @ 16 < if  entries #entries @ cells + !  1 #entries +!  else  drop  then ;
@@ -109,7 +109,7 @@ variable #mod-entries
 defer title-menu-hook ( -- )
 
 : entries! ( -- )   \ the menu's entries, as the title comes up
-    0 #entries !  0 #mod-entries !  e-new +entry  e-load +entry  e-options +entry
+    0 #entries !  0 #mod-entries !  e-new +entry  e-load +entry  e-options +entry  e-settings +entry
     languages? if  e-language +entry  then
     cleared? if  e-hard +entry  e-extras +entry  e-mini +entry  then
     title-menu-hook
@@ -120,7 +120,7 @@ defer title-menu-hook ( -- )
 : #items ( -- n )  #entries @ ;
 : item ( i -- addr len )
     entry case  e-new of  s" NEW GAME"  endof  e-load of  s" LOAD GAME"  endof  e-options of  s" OPTIONS"  endof
-                e-language of  s" LANGUAGE"  endof
+                e-settings of  s" PC SETTINGS"  endof  e-language of  s" LANGUAGE"  endof
                 e-hard of  s" HARD MODE"  endof  e-extras of  s" EXTRAS"  endof  e-mini of  s" MINI-GAME"  endof
                 e-mods of  s" MODS"  endof  e-update of  s" UPDATE"  endof
                 e-quit of  s" QUIT"  endof
@@ -172,6 +172,7 @@ defer title-menu-hook ( -- )
             e-hard of  -1 hard !  m-get-up 0 play  getting-up stage !  endof
             e-load of  0 slot-at !  on-slots stage !  endof
             e-options of  5 subscreen-id send menu-mode  subscreen-wanted flag-on  on-options stage !  endof
+            e-settings of  open-settings  on-settings stage !  endof
             e-extras of  title-end  started stage !  extras  self kill  endof
             e-mini of  title-end  started stage !  -1 mini-game-wanted !  extras  self kill  endof
             e-mods of  mods.menu:open  on-mods stage !  endof
@@ -189,12 +190,12 @@ defer title-menu-hook ( -- )
     cross button-pressed? slot-at @ slot-used? and if  load-it exit  then
     triangle button-pressed? if  on-menu stage !  then ;
 
-\ ---- the opening movie over the whole window, 4:3 in the middle, black round it ----
+\ ---- the opening movie over the whole window (filmed wide), black round it ----
 : draw-opening-movie ( -- )
     movie-layer ui-clear
     stage @ opening-movie <> if  exit  then
     movie-layer  0 0 screen-size  $000000FF ui-rect
-    movie-layer  middle-4:3 ui-movie ;
+    movie-layer  wide-frame ui-movie ;
 : movie-start ( -- )   \ (none to play: straight into the game)
     title-end  opening-movie stage !
     s" OPENING.SFD" movie-open 0= if  started stage !  new-game  self kill  then ;
@@ -207,7 +208,9 @@ behaviour opening-the-game
       self subscribe tick  self subscribe frame-end
       hidden? if  started stage !  self kill  else  title-start  entries!  then ;   \ (headless: game.fs started it)
   on tick ( -- )
+      showing? stage @ on-menu = stage @ started > or and if  exit  then   \ (OpenHuey's settings over the menus: the keys theirs)
       stage @ case
+          on-settings of  on-menu stage !  endof   \ (closed)
           on-menu of  menu-keys  endof
           on-slots of  slots-keys  endof
           on-mods of  mods.menu:keys if  on-menu stage !  then  endof

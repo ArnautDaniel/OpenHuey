@@ -376,9 +376,9 @@ void placed_draw(PlacedSet *s, const Mat4 *view_proj, const GpuTexture *textures
         Placed *p = &s->p[i];
 
         if (p->shown && p->mesh.nd > 0 && placed_layer(p) == layer) {
-            Mat4 mvp = mat4_mul(*view_proj, placed_matrix(p));
+            Mat4 place = placed_matrix(p);
 
-            render_mesh(&p->gpu, &mvp, p->mesh.d, p->mesh.nd, textures, ntextures, kAll);
+            render_mesh_at(view_proj, &place, &p->gpu, p->mesh.d, p->mesh.nd, textures, ntextures, kAll);
         }
     }
 }

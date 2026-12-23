@@ -4,7 +4,7 @@
 \ played through or skipped - that it is over, the world held, the camera given back.
 \ (The original's scenes: the event scripts' idiom 0x60 / 0x61 / 0x62, src/game/director.c.)
 IN: scenes
-USING: engine game-state actors messages facts flag-names story.strings ;
+USING: engine game-state actors messages facts flag-names story.strings ps2-screen ;
 
 \ how the movie's picture shows (Progress_PlayMovie's kinds): not drawn - only the scene's timing
 \ and sound; keyed by its brightness; opaque only while movie-opaque; by its own alpha; not
@@ -69,9 +69,9 @@ end-state
 \ ---- drawing: the movie on layer 0, the subtitles' page on layer 4 ----
 4 constant subtitle-layer
 variable mx  variable my  variable mw  variable mh
-: movie-area ( -- )   \ (the 4:3 picture in the window)
-    screen-size  over 3 * 4 / over min  dup mh !  4 * 3 / mw !
-    mh @ - 2/ my !  mw @ - 2/ mx ! ;
+: frame-now ( -- x y w h )   \ the original's 4:3 frame: a scene's as its camera's (wide-frame, its bars outside the window)
+    letterbox? if  wide-frame  else  middle-4:3  then ;
+: movie-area ( -- )  frame-now  mh !  mw !  my !  mx ! ;
 : shown? ( -- flag )  movie-up @  movie-status movie-running = and ;
 : draw-movie ( -- )
     0 ui-clear
@@ -84,15 +84,29 @@ variable mx  variable my  variable mw  variable mh
     then
     class @ dup keyed-movie <> swap alpha-movie <> and if  0  0 0 screen-size  $000000FF ui-rect  then
     0  mx @ my @ mw @ mh @ ui-movie ;
-variable sw  variable sh  variable lh
+\ (the original: 16x21 glyphs on a 512x448 screen, no box, the block centred on x 256 and y 363)
+: subtitle-widest ( lines scale -- px )
+    {: n s :}  0  n 0 ?do  page @ i message-line  s text-width max  loop ;
+: subtitle-scale ( lines -- scale )   \ (the message window's, smaller while a line is too wide)
+    {: n | w h s :}  frame-now to h drop 2drop  screen-size drop to w  h 224 / 1 max to s
+    begin  s 1 >  n s subtitle-widest  w 94 * 100 / >  and  while  s 1- to s  repeat
+    s ;
+: subtitle-top ( height -- y )   \ (a block's: about its place, its bottom kept on the screen)
+    {: tall :}  frame-now nip {: x y h :}  h 363 * 448 / y +  tall 2/ -  screen-size nip tall - min  0 max ;
+: subtitle-shift ( line spare -- px )   \ (within the block: left, centred or right)
+    {: ln spare :}  page @ ln message-align  case  1 of  spare 2/  endof  2 of  spare  endof  0 swap  endcase ;
+: subtitle-line ( line scale left top wide -- )
+    {: ln s x y wide :}  page @ ln message-line  {: a u :}
+    ln  wide a u s text-width -  subtitle-shift  x +  {: at-x :}
+    subtitle-layer  a u  at-x  y ln s 12 * * +  $FFFFFFFF s ui-text ;
 : draw-subtitles ( -- )
     subtitle-layer ui-clear
     subtitles @ 0<  page @ 0< or if  exit  then
     subtitles @ message-layout page @ > 0= if  exit  then
-    screen-size sh ! sw !  2 pen-scale  char-size nip 5 * 4 / lh !
-    page @ message-lines 0 ?do
-        subtitle-layer  page @ i message-line  sw @ 8 /  sh @ 7 * 8 / 8 +  i lh @ * +  $FFFFFFFF 2 ui-text
-    loop ;
+    page @ message-lines  {: n | s wide left top :}
+    n subtitle-scale to s  n s subtitle-widest to wide
+    screen-size drop wide - 2/ to left  n s 12 * * subtitle-top to top
+    n 0 ?do  i s left top wide subtitle-line  loop ;
 
 : run-from ( subtitles through? -- )   \ faded in, a frame at a time until the movie or the director ends (or it is skipped)
     through !  dup $FFFF = if  drop -1  then  subtitles !  -1 page !

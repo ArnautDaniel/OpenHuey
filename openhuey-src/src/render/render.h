@@ -116,6 +116,11 @@ void render_begin(int window_w, int window_h, Vec3 clear);
 int render_gl_low(void);
 /* the picture's aspect (width / height) - for the camera's projection */
 float render_aspect(void);
+/* the original's 4:3 frame in a w x h window, for what it showed between black bars, an eighth of
+ * the frame at the top and the bottom (the cutscenes, the filmed movies): the 16:9 picture between
+ * them as big as the window lets it be, the bars falling outside. With the 4:3 picture chosen: the
+ * middle 4:3. x, y, w, h */
+void render_wide_frame(int w, int h, float frame[4]);
 /* the camera (for lighting, ambient occlusion and fog): projection, view, eye, depth range */
 void render_camera(const Mat4 *proj, const Mat4 *view, Vec3 eye, float znear, float zfar);
 /* finish the 3D scene: post effects onto the window */
@@ -154,6 +159,10 @@ void render_fog_after(int on);
 /* draw a mesh's draws; textures[i] for texture index i; groups: bit g shows group g (0 always) */
 void render_mesh(const GpuMesh *g, const Mat4 *mvp, const MeshDraw *d, int nd, const GpuTexture *textures,
                  int ntextures, const uint32_t groups[8]);
+/* the same for a mesh in its own space, `place` putting it in the room (a door, a placed object, a
+ * prop): the lights and the characters' shadows are looked up where it stands */
+void render_mesh_at(const Mat4 *view_proj, const Mat4 *place, const GpuMesh *g, const MeshDraw *d, int nd,
+                    const GpuTexture *textures, int ntextures, const uint32_t groups[8]);
 
 /* the lights for the next lit draws (characters): the room's ambient and up to 3 point lights,
  * colours on the game's 0..128 scale (times intensity); n < 0: the fixed key light instead.
@@ -180,7 +189,8 @@ void render_shadows_begin(void);
  * few sizes), the darkening, and where the light shades from and how far (for the blockers); -1
  * if there is no room left. Then render_shadow_mesh draws into it */
 int render_shadow_add(const Mat4 *light_vp, Vec3 center, float radius, float strength, Vec3 light, float reach);
-void render_shadow_mesh(const GpuMesh *g, const MeshDraw *d, int nd);
+void render_shadow_mesh(const GpuMesh *g, const MeshDraw *d, int nd, const GpuTexture *textures, int ntextures,
+                        const uint32_t groups[8]);
 void render_shadows_end(void);
 
 /* the lights' blockers this frame (room.h RoomBlocker: 6 points each - 4 corners, the facing, the

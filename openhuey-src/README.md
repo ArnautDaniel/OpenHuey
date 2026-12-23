@@ -38,7 +38,8 @@ build/openhuey-src/openhuey --test openhuey-src/tests/acoustics/test_hearing.fs 
 
 In the game: `` ` `` opens the Forth console (`scripts/debug.fs` has its helpers; Ctrl+V pastes,
 each whole line run, Ctrl+C copies the line typed or, with none, what the last one printed,
-Ctrl+Shift+C the whole log, Ctrl+X cuts), F1 the settings
+Ctrl+Shift+C the whole log, Ctrl+X cuts), F1 the settings - also
+PC SETTINGS on the title and the circle on the game's options page, there with the gamepad too -
 (the picture - three presets: *enhanced*, the default, the game with some modern polish, *as on
 the PS2*, the original's picture exactly, its characters lit by its own formula, and *low-power
 computer*, the original's look with only the costly extras off - fullscreen, the controls - saved

@@ -1,6 +1,7 @@
 \ off-map-65's place: in by any of its three exits (the camera); the rooms beyond them loaded ahead
 \ as she nears them, and taken - but the room's data has no exits (their areas none, no doors), so
 \ none leads anywhere or is ever taken, in the original too. Headless:
+\ A European disc hasn't the room (docs/library-and-mods.md "Languages"): there, that alone is tested.
 \   build/openhuey --test tests/places/test_off_map_65.fs
 IN: test-off-map-65
 USING: tester engine game-state actors messages keys room-names game debug facts flag-names story-names
@@ -51,6 +52,10 @@ USING: tester engine game-state actors messages keys room-names game debug facts
     dup area-kind 0= if  dup 1 across  -1 across  else  0 at  then ;
 : leads ( room exit -- room' )  room-exit-leads drop ;
 : filed? ( id -- flag )  false  128 0 do  over progress pr.files i 2* + w@ = or  loop  nip ;
+testing the room there, but in a European disc's library (all five languages)
+T{ off-map-65 room-exists? -> 1 language-present? 2 language-present? and 0= }T
+: only-if-there ( -- )  off-map-65 room-exists? 0= if  test-summary skip-file  then ;
+only-if-there
 free-play  10 run-frames  0 game:fiona send costume  stalkers-blind state-flag-set  summoner-on state-flag-clear
 testing in by exit 0, 1, 2: the camera (set 0)
 T{ off-map-65 0 room-by!  60 run-frames  room-id  her-camera@ -> off-map-65 0 -1 }T

@@ -70,6 +70,10 @@ testing triangle's edge is in it - the chandelier hall's way back from the kiln 
 T{ castle-2f-2 room  4 0 spot-at  4 2 spot-at  4 1 spot-at -> 909 38 110  946 30 110  681 54 110 }T
 T{ 2 2 exit-spot  fdrop fdrop fdrop  0< -> 0 }T
 T{ castle-1f-6 room  0 0 exit-spot  fdrop fdrop fdrop  0< -> 0 }T
+testing what comes next read ahead: a room's strings end, their scenes' folders told apart; none, or not there: passed over
+T{ s" EV0002" rooms:scene-folder?  s" EV0002\EV0002.SFD" rooms:scene-folder? -> -1 0 }T
+T{ -1 room-ahead  s" NOWHERE" read-ahead  s" " read-ahead  castle-2f-3 rooms:scenes-ahead  castle-2f-3 rooms:exits-ahead -> }T
+
 full-suite   \ (on: waits, scenes, walks - the full run's)
 
 testing back out of the kiln room: she stands by its door in the hall, not by the one across

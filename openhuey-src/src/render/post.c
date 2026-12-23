@@ -2,7 +2,7 @@
  * resolved, and finished in a few full-screen passes:
  *
  *   ambient occlusion  (half resolution) from the depth alone: a hemisphere of samples around each
- *                      point, blurred - corners and contacts darken
+ *                      point, blurred - corners and contacts darken; not on the characters (the mask's b)
  *   the room's look    (the game's own, per room: render.h RoomLook) - a blurred half-size copy
  *                      of the screen for the tint's glow and contrast, and the areas the room's
  *                      bloom mask marks (the second colour target) blurred for its bloom
@@ -73,15 +73,21 @@ static const char *kAoFs =
     "layout(location = 1) uniform float u_radius;\n"
     "out float o_ao;\n"
     VIEW_POS_GLSL
-    "vec3 at(vec2 uv) { return view_pos(uv, textureLod(u_depth, uv, 0.0).r); }\n"
+    /* a point by its pixel of the depth, not by its place on the screen: a pixel's middle here, at
+     * half size, is the corner of four there, and which of them a lookup took was the GPU's rounding
+     * (NVIDIA's changes along the screen: dark lines across floors and walls) */
+    "vec3 point(ivec2 t) {\n"
+    "    ivec2 size = textureSize(u_depth, 0);\n"
+    "    float d = texelFetch(u_depth, clamp(t, ivec2(0), size - 1), 0).r;\n"   /* (past the edge: the edge's) */
+    "    return view_pos((vec2(t) + 0.5) / vec2(size), d);\n"
+    "}\n"
     "void main() {\n"
-    "    float d = textureLod(u_depth, v_uv, 0.0).r;\n"
-    "    if (d >= 1.0) { o_ao = 1.0; return; }\n"
-    "    vec3 p = view_pos(v_uv, d);\n"
+    "    ivec2 c = ivec2(gl_FragCoord.xy) * 2;\n"
+    "    if (texelFetch(u_depth, c, 0).r >= 1.0) { o_ao = 1.0; return; }\n"
+    "    vec3 p = point(c);\n"
     /* the normal from the neighbours: the nearer side each way (no smearing across edges) */
-    "    vec2 t = 1.0 / vec2(textureSize(u_depth, 0));\n"
-    "    vec3 l = p - at(v_uv - vec2(t.x, 0.0)), r = at(v_uv + vec2(t.x, 0.0)) - p;\n"
-    "    vec3 b = p - at(v_uv - vec2(0.0, t.y)), u = at(v_uv + vec2(0.0, t.y)) - p;\n"
+    "    vec3 l = p - point(c - ivec2(1, 0)), r = point(c + ivec2(1, 0)) - p;\n"
+    "    vec3 b = p - point(c - ivec2(0, 1)), u = point(c + ivec2(0, 1)) - p;\n"
     "    vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(b.z) < abs(u.z) ? b : u));\n"
     "    if (dot(n, p) > 0.0) n = -n;\n"
     /* a hemisphere of 16 samples (a spiral), turned by a per-pixel angle: one of 16 over each 4 x 4
@@ -99,7 +105,7 @@ static const char *kAoFs =
     "        vec3 dir = side * (cos(a) * sqrt(k)) + other * (sin(a) * sqrt(k)) + n * h;\n"
     "        vec3 q = p + dir * u_radius * mix(0.15, 1.0, k * k);\n"
     "        vec2 quv = vec2(u_proj.x * q.x, u_proj.y * q.y) / -q.z * 0.5 + 0.5;\n"
-    "        float sz = at(quv).z;\n"
+    "        float sz = point(ivec2(floor(quv * vec2(textureSize(u_depth, 0))))).z;\n"
     "        float near = smoothstep(0.0, 1.0, u_radius / max(abs(p.z - sz), 1e-3));\n"
     "        hidden += (sz >= q.z + 0.02 * u_radius ? 1.0 : 0.0) * near;\n"
     "    }\n"
@@ -254,6 +260,9 @@ static const char *kCompositeFs =
     /* (each input looked at only when it counts: one not made this frame holds nothing known -
      * whatever its memory had, NaN even, which times 0 is still NaN) */
     "    float ao = u_ao_strength != 0.0 ? texture(u_ao, v_uv).r : 1.0;\n"
+    /* (not on the characters: its normals are the flat triangles', which drew facets over their smooth
+     * skin - and their shading is in their own colours; the room round them keeps theirs) */
+    "    ao = mix(ao, 1.0, texture(u_mask, v_uv).b);\n"
     "    c *= mix(1.0, ao * ao, u_ao_strength);\n"
     "    float d = texture(u_depth, v_uv).r;\n"
     "    float z = u_proj.w / (d * 2.0 - 1.0 + u_proj.z);\n"   /* the distance along the view */
@@ -385,7 +394,7 @@ static void make_targets(int w, int h, int msaa) {
     T.h = h;
     T.msaa = msaa;
     T.color = texture2d(GL_RGBA16F, w, h);
-    T.mask = texture2d(GL_RG8, w, h);   /* (r: the bloom mask, g: drawn after the fog) */
+    T.mask = texture2d(GL_RGBA8, w, h);   /* (r: the bloom mask, g: drawn after the fog, b: a character) */
     T.depth = texture2d(GL_DEPTH32F_STENCIL8, w, h);   /* (the stencil: the reflections' quads) */
     glTextureParameteri(T.depth, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTextureParameteri(T.depth, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -396,7 +405,7 @@ static void make_targets(int w, int h, int msaa) {
         glCreateRenderbuffers(1, &T.ms_color);
         glNamedRenderbufferStorageMultisample(T.ms_color, msaa, GL_RGBA16F, w, h);
         glCreateRenderbuffers(1, &T.ms_mask);
-        glNamedRenderbufferStorageMultisample(T.ms_mask, msaa, GL_RG8, w, h);
+        glNamedRenderbufferStorageMultisample(T.ms_mask, msaa, GL_RGBA8, w, h);
         glCreateRenderbuffers(1, &T.ms_depth);
         glNamedRenderbufferStorageMultisample(T.ms_depth, msaa, GL_DEPTH32F_STENCIL8, w, h);
         glCreateFramebuffers(1, &T.ms_fbo);

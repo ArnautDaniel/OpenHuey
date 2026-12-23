@@ -85,17 +85,23 @@ The library holds the game's files converted to common formats (an import of the
 | one of the executable's tables | `library/exe/<name>.bin` (not under data/) | the table's bytes (`src/data/exetables.c` names them); one shorter than the game's table isn't used (stderr says so: the executable's is) |
 
 **An HD texture pack made for PCSX2** (a `replacements/` folder of `.dds` / `.png` named by
-PCSX2's hashes) becomes a mod with `tools/hdpack.py`: it matches the pack's pictures to the
-library's textures by what they show, tile by tile (a PCSX2 picture is the PS2's memory at the
-texture's place, so it can hold other textures in a room's unused parts), and writes the mod with
-a report of what it matched. It needs Pillow and numpy:
+PCSX2's hashes) becomes a mod with `tools/hdpack.py`: it works out the same hashes - of a texture's
+bytes in the PS2's memory and of its palette - for every texture of the disc, so each picture goes
+whole on the one it was made for (and on the same texture in every room that has it), and writes
+the mod with a report of what it matched. Pictures made from another disc's words (the USA's for a
+European library) are left out, as are those of no texture (the screen's, a movie's). It needs the
+disc the library was imported from, Pillow and numpy:
 
 ```sh
 python3 -m venv venv && venv/bin/pip install pillow numpy
-venv/bin/python -I tools/hdpack.py <library> <pack>/SLUS-21075/replacements mods/hd-textures
+venv/bin/python -I tools/hdpack.py <disc.iso> <library> <pack>/SLUS-21075/replacements mods/hd-textures
 ```
 
 `--max N` sets the largest a texture is written (default 2048 a side: 8x a room's 256).
+`--leave NAME` leaves out a picture by the start of its file's name (one its upscaler spoiled: the
+report says which picture each texture has), so the game's own texture stays; again for each.
+Upscalers wipe the grain off gravel, grass and rough plaster: in the rooms' textures the tool puts
+the original's back where a picture has lost it (`--no-grain`: as the pack has them).
 
 The best start for any of these: import a disc (`openhuey --import disc.iso`), open the file in the
 library, copy it into the mod at the same path, change it. For glTF, keep what Blender or another

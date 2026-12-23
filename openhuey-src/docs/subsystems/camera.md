@@ -84,4 +84,6 @@ where the original placed him at once - a faithful check needs each of the 58 us
 The camera is placed at the frame's end, after everyone moved (the original's before
 Progress_CharsThink: a frame behind her). Area crossings use the body's height, not its floor's
 (EventCond_AreaCross / Events_InArea project onto the floor): differs only on slopes and stairs.
-A window wider than 4:3 shows more at the sides than the original's 512 x 448 framing.
+A window wider than 4:3 shows more at the sides than the original's 512 x 448 framing - but not in
+a cutscene: its picture is the original's, the 16:9 part between the letterbox's bars filling the
+window (`engine_proj`, `render_wide_frame`), so the movies drawn over it fit it edge to edge.

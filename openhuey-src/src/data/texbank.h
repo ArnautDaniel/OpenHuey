@@ -43,6 +43,15 @@ int texbank_rgba(const TexBank *b, int i, int csa, uint8_t *rgba);
  * pixels malloc'd (free them) and its size in w, h; NULL on failure */
 #define TEXBANK_MAX_SIZE 8192
 uint8_t *texbank_image(const TexBank *b, int i, int csa, int *w, int *h);
+/* textures first.. (n of them, at most TEXBANK_TOGETHER) in their first palette, each as
+ * texbank_image gives it, decoded at once on as many threads: a room's or a model's are most of
+ * its loading */
+#define TEXBANK_TOGETHER 8
+typedef struct TexPixels {
+    uint8_t *rgba;   /* (NULL: not decoded) */
+    int w, h;
+} TexPixels;
+void texbank_images(const TexBank *b, int first, int n, TexPixels *out);
 
 /* the import's conversion: the .TEX bank into the folder `dir` (made; ends with "/"), each file
  * written told to `wrote` (its name in the folder, its size); 0 if it isn't a bank or a file

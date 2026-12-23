@@ -54,6 +54,17 @@ static DiscFile *open_in_zip(const Layer *l, const char *path) {
 
 void files_layers_clear(void) { sNLayers = 0; }
 
+int files_layer_path(int i, const char *path, char *out, size_t n) {
+    if (i < 0 || i >= sNLayers) {
+        return -1;
+    }
+    if (sLayers[i].zip != NULL) {
+        return 0;
+    }
+    snprintf(out, n, "%s/%s", sLayers[i].dir, path);
+    return 1;
+}
+
 /* ---- the language ---- */
 
 static const char *const kLanguages[FILES_LANGUAGES] = {"en", "fr", "de", "it", "es"};

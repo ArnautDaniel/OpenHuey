@@ -143,6 +143,8 @@ Butterflies_SetParams) and play a sound where they wander about now (`effect-sou
 - **WindowFlash** (`window-flash-new`, the dials' lenses: the story's `lens-flash`): five frames of
   white fans through a ring at the object, turned with it, drawn into the bloom's mask (layer $26)
   with the screen brightened through it (`post_bloom`), as the original.
+- The quad is marked a little nearer than it lies (a polygon offset, as `hg`'s mask): it is in the
+  glass's or the floor's own plane, and lost patches of the reflection to it.
 - **MirrorFragment** (the story's `mirror-fragment`): a reflection (as the lit quads') in the
   plane of a normal turned with an object, seen in an 8 x 8 square there (`mirror-square`; hg's
   approximation too - the original's extent is not known), reflecting only its character
