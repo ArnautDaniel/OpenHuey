@@ -22,7 +22,8 @@ end-state
 
 \ ---- what comes next, read from the disc while this room is played (the game's own reads then
 \ don't hold a frame up; docs/subsystems/rooms.md) ----
-: exits-ahead ( room -- )  8 0 do  dup i room-exit-leads drop room-ahead  loop  drop ;
+\ (the pictures drawn over the play, GAME_FIX, with them: each is first shown in the middle of it)
+: exits-ahead ( room -- )  s" GAME_FIX.texbank" read-ahead  8 0 do  dup i room-exit-leads drop room-ahead  loop  drop ;
 : scene-folder? ( addr len -- flag )  nip 6 = ;   \ (of a room's strings: EV0002, DE0011; another's six letters: no such folder)
 : scenes-ahead ( room -- )
     {: room :}  0  begin  dup room room-string dup while  2dup scene-folder? if  read-ahead  else  2drop  then  1+  repeat  2drop drop ;

@@ -60,7 +60,7 @@ find_package(SDL3 REQUIRED CONFIG)
 # library's conversions - the engine's and the checks' (tests/*_check.c)
 add_library(hgadata STATIC
     src/core/files.c src/core/zip.c src/platform/disc.c src/platform/library.c
-    src/data/pac.c src/data/roommesh.c src/data/gltfio.c src/data/roomgltf.c src/data/modelgltf.c src/data/propgltf.c src/data/roomtext.c src/data/tex.c src/data/texbank.c src/data/musicsrc.c
+    src/data/pac.c src/data/roommesh.c src/data/gltfio.c src/data/roomgltf.c src/data/modelgltf.c src/data/propgltf.c src/data/roomtext.c src/data/tex.c src/data/texbank.c src/data/pictures.c src/data/musicsrc.c
     src/data/flacenc.c src/data/msgtext.c src/data/model.c src/data/navmesh.c src/data/exe.c src/data/exetables.c
     src/data/soundbank.c src/data/vag.c src/data/samples.c src/data/sfd.c src/data/artpic.c
     src/third_party/stb.c src/third_party/dr_flac.c src/third_party/cgltf.c)
@@ -102,6 +102,11 @@ add_executable(texbank-check tests/texbank_check.c)
 target_link_libraries(texbank-check PRIVATE hgadata)
 add_test(NAME texbank_check COMMAND texbank-check "${DEFAULT_DATA}" "${CMAKE_CURRENT_BINARY_DIR}/texbank-check.scratch")
 set_tests_properties(texbank_check PROPERTIES SKIP_RETURN_CODE 77)
+
+# the pictures kept decoded
+add_executable(pictures-check tests/pictures_check.c)
+target_link_libraries(pictures-check PRIVATE hgadata)
+add_test(NAME pictures_check COMMAND pictures-check)
 
 # the sample mod, turned on: tests/mods/*.fs (not test_*.fs - the rest run without mods)
 add_test(NAME mods_room_tally COMMAND hga --mod "${CMAKE_CURRENT_SOURCE_DIR}/examples/mods/room-tally"

@@ -8,6 +8,7 @@
 #include <SDL3/SDL.h>
 
 #include "../core/files.h"
+#include "../data/pictures.h"
 #include "disc.h"
 
 #define ASKED 256                   /* the paths waiting, and the last ones asked for */
@@ -38,6 +39,22 @@ static void read_through(const char *path) {
     fclose(f);
 }
 
+static void read_picture(const char *path) {   /* a PNG: decoded too, for the room's loading to find */
+    size_t size = 0;
+    uint8_t *png = SDL_LoadFile(path, &size);
+
+    if (png != NULL && size <= FILE_MOST) {
+        pictures_ahead(png, size);
+    }
+    SDL_free(png);
+}
+
+static int ends_with(const char *path, const char *end) {
+    size_t n = strlen(path), m = strlen(end);
+
+    return n >= m && SDL_strcasecmp(path + n - m, end) == 0;
+}
+
 static void read_path(const char *path, int depth);
 
 static SDL_EnumerationResult SDLCALL each(void *user, const char *dir, const char *name) {
@@ -55,7 +72,11 @@ static void read_path(const char *path, int depth) {
         return;
     }
     if (info.type == SDL_PATHTYPE_FILE) {
-        read_through(path);
+        if (ends_with(path, ".png")) {
+            read_picture(path);
+        } else {
+            read_through(path);
+        }
     } else if (info.type == SDL_PATHTYPE_DIRECTORY && depth > 0) {   /* (a .room's textures.texbank/ is a folder in it) */
         depth--;
         SDL_EnumerateDirectory(path, each, &depth);
@@ -107,7 +128,11 @@ static void ask(const char *path) {
     char *c;
 
     SDL_LockMutex(A.lock);
-    for (i = A.end > ASKED ? A.end - ASKED : 0; i < A.end && strcmp(A.asked[i % ASKED], path) != 0; i++) {
+    i = A.end > ASKED ? A.end - ASKED : 0;
+    if (ends_with(path, ".room") || ends_with(path, ".texbank")) {   /* (its pictures may have been dropped since: only if it is waiting already) */
+        i = A.next;
+    }
+    for (; i < A.end && strcmp(A.asked[i % ASKED], path) != 0; i++) {
     }
     if (i == A.end && A.end - A.next < ASKED) {   /* (too many waiting: this one read when it is needed) */
         c = A.asked[A.end++ % ASKED];

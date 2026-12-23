@@ -101,8 +101,10 @@ character off the nav mesh takes light 0 alone, wherever it reaches (`Lights_For
   0x01). We load at once, between two frames - which must take less than one: the files of the
   rooms behind the exits, the spare's and the room's scenes (its strings' EV and DE folders) are
   read ahead on a thread while the room is played (`room-ahead`, `read-ahead`:
-  `platform/readahead.h`), so the load finds them in the system's cache; the textures are decoded
-  on several threads (`texbank_images`).
+  `platform/readahead.h`), so the load finds them in the system's cache. The rooms' pictures
+  are decoded ahead there too, and the last ones decoded are kept (`data/pictures.h`: up to a
+  16th of the computer's memory, 1 GB at most), so a room gone back to doesn't decode its own
+  again; what isn't kept is decoded on several threads (`texbank_images`).
 - The fade is not part of the change in the original: the door animation and the scripts do
   it. It is the same here.
 - Room changes the story makes (a cutscene moving Fiona somewhere) are `go-to-room`.
