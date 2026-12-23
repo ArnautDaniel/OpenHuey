@@ -2,7 +2,7 @@
  * resolved, and finished in a few full-screen passes:
  *
  *   ambient occlusion  (half resolution) from the depth alone: a hemisphere of samples around each
- *                      point, blurred - corners and contacts darken
+ *                      point, blurred - corners and contacts darken; not on the characters (the mask's b)
  *   the room's look    (the game's own, per room: render.h RoomLook) - a blurred half-size copy
  *                      of the screen for the tint's glow and contrast, and the areas the room's
  *                      bloom mask marks (the second colour target) blurred for its bloom
@@ -254,6 +254,9 @@ static const char *kCompositeFs =
     /* (each input looked at only when it counts: one not made this frame holds nothing known -
      * whatever its memory had, NaN even, which times 0 is still NaN) */
     "    float ao = u_ao_strength != 0.0 ? texture(u_ao, v_uv).r : 1.0;\n"
+    /* (not on the characters: its normals are the flat triangles', which drew facets over their smooth
+     * skin - and their shading is in their own colours; the room round them keeps theirs) */
+    "    ao = mix(ao, 1.0, texture(u_mask, v_uv).b);\n"
     "    c *= mix(1.0, ao * ao, u_ao_strength);\n"
     "    float d = texture(u_depth, v_uv).r;\n"
     "    float z = u_proj.w / (d * 2.0 - 1.0 + u_proj.z);\n"   /* the distance along the view */
@@ -385,7 +388,7 @@ static void make_targets(int w, int h, int msaa) {
     T.h = h;
     T.msaa = msaa;
     T.color = texture2d(GL_RGBA16F, w, h);
-    T.mask = texture2d(GL_RG8, w, h);   /* (r: the bloom mask, g: drawn after the fog) */
+    T.mask = texture2d(GL_RGBA8, w, h);   /* (r: the bloom mask, g: drawn after the fog, b: a character) */
     T.depth = texture2d(GL_DEPTH32F_STENCIL8, w, h);   /* (the stencil: the reflections' quads) */
     glTextureParameteri(T.depth, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTextureParameteri(T.depth, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -396,7 +399,7 @@ static void make_targets(int w, int h, int msaa) {
         glCreateRenderbuffers(1, &T.ms_color);
         glNamedRenderbufferStorageMultisample(T.ms_color, msaa, GL_RGBA16F, w, h);
         glCreateRenderbuffers(1, &T.ms_mask);
-        glNamedRenderbufferStorageMultisample(T.ms_mask, msaa, GL_RG8, w, h);
+        glNamedRenderbufferStorageMultisample(T.ms_mask, msaa, GL_RGBA8, w, h);
         glCreateRenderbuffers(1, &T.ms_depth);
         glNamedRenderbufferStorageMultisample(T.ms_depth, msaa, GL_DEPTH32F_STENCIL8, w, h);
         glCreateFramebuffers(1, &T.ms_fbo);

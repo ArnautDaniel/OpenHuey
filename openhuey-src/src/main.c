@@ -229,13 +229,15 @@ static void cast_shadow(Actor *a, const RoomLight *l, Vec3 center, float radius,
     }
     dir = vec3_scale(dir, 1.0f / dist);
     up = fabsf(dir.y) > 0.95f ? vec3(1, 0, 0) : vec3(0, 1, 0);
-    proj = mat4_perspective(2.0f * atanf(radius * 1.25f / dist), 1.0f, fmaxf(1.0f, dist - radius * 2.0f),
+    /* (all of the ball round it in the view, by the ball's edge as seen from the light, not its middle's
+     * width: from a lamp near by the head, nearer the light, fell outside and its shadow was cut off) */
+    proj = mat4_perspective(2.0f * asinf(fminf(radius * 1.25f / dist, 0.9f)), 1.0f, fmaxf(1.0f, dist - radius * 2.0f),
                             dist + radius * 6.0f + 200.0f);
     view = mat4_look(l->pos, dir, up);
     vp = mat4_mul(proj, view);
     slot = render_shadow_add(&vp, center, radius, strength, vec3(l->pos.x, l->pos.y + 5.0f, l->pos.z), l->shadow);
     if (slot >= 0 && !a->shadow_off) {
-        render_shadow_mesh(&a->gpu, a->model.d, a->model.nd);
+        render_shadow_mesh(&a->gpu, a->model.d, a->model.nd, a->textures, a->ntextures, a->parts_shown);
     }
 }
 
@@ -697,7 +699,7 @@ static void draw(Engine *e) {
     }
     render_shadows_end();
     render_begin(e->width, e->height, e->clear);
-    proj = camera_proj(&e->camera, render_aspect());
+    proj = engine_proj(e);
     view = camera_view(&e->camera);
     vp = mat4_mul(proj, view);
     render_camera(&proj, &view, e->camera.pos, e->camera.znear, e->camera.zfar);

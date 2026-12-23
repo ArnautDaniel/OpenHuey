@@ -189,12 +189,12 @@ defer title-menu-hook ( -- )
     cross button-pressed? slot-at @ slot-used? and if  load-it exit  then
     triangle button-pressed? if  on-menu stage !  then ;
 
-\ ---- the opening movie over the whole window, 4:3 in the middle, black round it ----
+\ ---- the opening movie over the whole window (filmed wide), black round it ----
 : draw-opening-movie ( -- )
     movie-layer ui-clear
     stage @ opening-movie <> if  exit  then
     movie-layer  0 0 screen-size  $000000FF ui-rect
-    movie-layer  middle-4:3 ui-movie ;
+    movie-layer  wide-frame ui-movie ;
 : movie-start ( -- )   \ (none to play: straight into the game)
     title-end  opening-movie stage !
     s" OPENING.SFD" movie-open 0= if  started stage !  new-game  self kill  then ;

@@ -85,5 +85,8 @@ float doorway_faded(const Engine *e, const Actor *a);
 void engine_sound_at(uint32_t id, int bank, Vec3 at);
 /* the scripts' 2D drawing for this frame (the on-draw hooks) */
 void engine_draw_2d(Engine *e);
+/* the camera's projection in the window: a cutscene's (letterboxed) framed as the original's, its
+ * 4:3 frame where render_wide_frame puts it - its movies' overlays are drawn to fit that */
+Mat4 engine_proj(const Engine *e);
 
 #endif

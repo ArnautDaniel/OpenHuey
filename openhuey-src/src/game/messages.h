@@ -18,7 +18,7 @@
 
 #include <stdint.h>
 
-#define MESSAGE_PAGES 16
+#define MESSAGE_PAGES 64   /* (a scene's subtitles are one message: a page a line of talk, up to 40) */
 #define MESSAGE_LINES 16
 #define MESSAGE_LINE_CHARS 96
 #define MESSAGE_OPTIONS 8
