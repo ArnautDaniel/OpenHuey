@@ -84,6 +84,14 @@ hide them. Room, door and placed draws drop a triangle with a corner outside the
 volume, as their microprograms do (`D_003A7530` and the placed kinds': CLIP, FCAND, ADC -
 `render_mesh_ps2_clip`).
 
+The characters' shadows (`main.c` `light_actor`, `cast_shadow`) fall on the room, its doors and
+objects only - never on a character, their own or another's: the original takes them off the
+screen as layer 6 ends, before the characters are drawn (`Shadow_Queue`, `Model_DrawWithShadow`).
+However near the light, one is cast, straight along the line from it to the body (`Shadow_Draw` has
+no least distance): by a lamp our view from the light is from further back the same way, or it
+couldn't hold the whole body. A light whose shadows reach under 1 casts none, nor takes the place of
+one that does.
+
 The room's lights (section 4): without one, no lights and the ambient 128 (`Lights_Reset`). A
 character off the nav mesh takes light 0 alone, wherever it reaches (`Lights_ForModel`).
 

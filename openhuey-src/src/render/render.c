@@ -280,23 +280,12 @@ static const char *kMeshFs =
     "            vec2(0.44, -0.94), vec2(-0.19, -0.37));\n"
     "        for (int i = 0; i < 12; i++) {\n"
     "            if (i >= u_nshadows) break;\n"
-    /* (characters receive too - each other's shadows and their own: the point is moved out along
-     * the surface's normal first so a surface doesn't shadow itself) */
-    "            vec3 at = u_lit != 0 ? v_pos + normalize(v_normal) * 0.35 : v_pos;\n"
-    "            vec4 lp = u_shadow_vp[i] * vec4(at, 1.0);\n"
+    "            vec4 lp = u_shadow_vp[i] * vec4(v_pos, 1.0);\n"
     "            if (lp.w <= 0.0) continue;\n"
     "            vec3 q = lp.xyz / lp.w * 0.5 + 0.5;\n"
     "            if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, vec3(1.0)))) continue;\n"
     "            float far = length(v_pos - u_shadow_info[i].xyz) / u_shadow_info[i].w;\n"
     "            float fade = 1.0 - smoothstep(1.0, 5.0, far);\n"
-    /* (a character's side turned from the light is dark by its lighting already: shadowed again
-     * it went near black, cut off hard along the line where the body turns away - its own
-     * shadow eased out toward that line instead) */
-    "            if (u_lit != 0) {\n"
-    "                vec3 sn = normalize(v_normal);\n"
-    "                if (dot(sn, u_eye - v_pos) < 0.0) sn = -sn;\n"
-    "                fade *= smoothstep(0.0, 0.35, dot(sn, normalize(u_shadow_light[i].xyz - v_pos)));\n"
-    "            }\n"
     /* (nothing to darken: the samples and the blockers - the costly part - not looked at) */
     "            if (!(fade > 0.0) || !(u_shadow_strength[i] > 0.0) || blocked(i, v_pos)) continue;\n"
     /* (sharp by the caster, softer the further it falls: the penumbra a lamp's size gives, not a
@@ -1195,7 +1184,9 @@ void render_mesh(const GpuMesh *g, const Mat4 *mvp, const MeshDraw *d, int nd, c
         /* (only what writes depth says whether the room's fog is over it, and whether it is a character) */
         glColorMaski(1, GL_TRUE, x->no_zwrite || x->mask ? GL_FALSE : GL_TRUE,
                      x->no_zwrite || x->mask ? GL_FALSE : GL_TRUE, GL_FALSE);
-        draw_switches(tex != 0, x->solid_tex, x->lit, coverage, !x->mask, x->mask ? 1.0f : 0.0f);
+        /* (the characters' shadows fall on the room, not on them: the original takes them off the screen
+         * at layer 6's end, before any character is drawn - $A: Shadow_Queue, Model_DrawWithShadow) */
+        draw_switches(tex != 0, x->solid_tex, x->lit, coverage, !x->mask && !x->lit, x->mask ? 1.0f : 0.0f);
         glBindTextureUnit(0, tex);
         glDrawArrays(GL_TRIANGLES, x->first, x->count);
         if (x->mask) {
