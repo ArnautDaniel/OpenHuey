@@ -18,6 +18,13 @@ free-play  castle-1f-2 room!  20 run-frames   \ (a room he can leave freely)
 
 testing 0x25: for the nearest open exit he can get to, and out by it - gone from her room
 T{ [: self 0 flee-exit ;] his@ 0< 0= -> -1 }T
+testing ... leading the stalker off (both): not one locked against the stalkers
+: exit-for ( both? -- e )  [: self swap flee-exit ;] his@ ;
+false exit-for value nearest-out
+T{ true exit-for -> nearest-out }T
+room-id nearest-out room-exit-door stalker-kind true game:doors send lock-for  2 run-frames
+T{ false exit-for nearest-out =  true exit-for nearest-out = -> -1 0 }T
+room-id nearest-out room-exit-door stalker-kind false game:doors send lock-for  2 run-frames
 [: $25 0 want ;] his!
 T{ ' st-go-to-exit act? -> -1 }T
 T{ [: game:hewie body-room room-id <> ;] 900 soon -> -1 }T

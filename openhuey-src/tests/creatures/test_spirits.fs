@@ -44,6 +44,10 @@ far-tri 4 0 place-spirit
 d-her constant d0
 20 run-frames
 T{ [: come @ ;] of0  d-her d0 < -> -1 -1 }T
+testing straight at her (_StraightAtFiona): an ordinary kind goes if any triangle under her is got to, the straight-only if hers is
+T{ [: way-straight?  path-mask reaches-her? ;] of0 -> -1 -1 }T
+: her-tri! ( tri -- was )  game:fiona enter  self body-tri swap body-tri!  leave-actor ;   \ (as on another level's: not the one under her)
+T{ 0 her-tri!  [: path-mask reaches-her?  way-straight?  9 kind !  way-straight?  4 kind ! ;] of0  >r >r >r her-tri! drop r> r> r> -> 0 -1 0 }T
 testing left be by her +0x2D, a script's hold, held (CreatureA_Think / _Seen: her reach's bits 4, 8, 16)
 T{ [: 4 her-reach !  kept-away?  8 her-reach !  scripted?  16 her-reach !  held?  1 her-reach !  kept-away? held? or scripted? or ;] of0 -> -1 -1 -1 0 }T
 full-suite   \ (on: waits, scenes, walks - the full run's)

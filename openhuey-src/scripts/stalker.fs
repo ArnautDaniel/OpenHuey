@@ -486,6 +486,7 @@ behaviour stalking
       {: zone x y z :}  zone #targets u< 0= if  exit  then
       x cell>f y cell>f z cell>f  zone 3 * floats target-at + vec!
       -1 zone cells target-on + ! ;
+  on summoner-cooldown-is ( secs -- )  cool-left ! ;
   on panic ( stage level -- )  drop her-stage ! ;     \ (the door he came in by: swung open)
   on fiona-unseen ( on -- )  her-unseen ! ;
   on door-refused ( room exit -- )  nip refused-answer ;
@@ -495,7 +496,7 @@ end-behaviour
 : bodied ( floor -- ) ( F: width height -- )
     body-size  dup my-floor !  body-mask!  body-off  0 in-game !
     self subscribe tick  self subscribe entered-room  self subscribe exit-chosen  self subscribe write-save  self subscribe fiona-plight  self subscribe panic  self subscribe frame-end
-    self subscribe characters-still ;
+    self subscribe characters-still  self subscribe summoner-cooldown-is  -1 cool-left ! ;
 
 \ ---- Debilitas (debilitas.c Debilitas_Setup, DebilitasModel): 70 health (hard: 110), 5 across,
 \ 20 tall; his model O_DB0/DB0_000, its motion table, his sounds (bank 7); his own room (his

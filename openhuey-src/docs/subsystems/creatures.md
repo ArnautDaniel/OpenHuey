@@ -60,7 +60,8 @@ The story's words: `creature-place`, `creatures-clear`, `creature-count`, `creat
 
 **Kinds** (D_004164F0, 37 entries; the pattern behind them): $00..$11 blue, $12..$23 red, $24
 blue (it comes after 61 frames, whatever her distance; it floats 9 lower). Within each colour
-(k = kind mod 18): k >= 9 comes straight at her only from her own triangle; its time is 1800
+(k = kind mod 18): k >= 9 comes straight at her only when the way ends on her own triangle - the
+others when it ends on any under her (`way-straight?`); its time is 1800
 x 1 / 2 / 4 frames by (k mod 9) / 3, its speed 0.125 x (k mod 3 + 1).
 
 **Set up** (CreatureA_Setup, _SetupKind): bob 0.5 / 0.05, fade $80, turning every 20 frames;

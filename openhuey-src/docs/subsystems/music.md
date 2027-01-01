@@ -24,7 +24,8 @@ the tables in `story/strings.fs` (`bgm-track`, `stage-table`, `stage-file`).
 
 1. The stream's loudness is the original's 100 log10 v tenths of a dB: an amplitude of the
    square root of the fade times the level. Each room's entry (phase 0) and the game over's
-   start want no track: the room's scripts ask again, else it fades out over 30 frames.
+   start want no track: the room's scripts ask again, else it fades out over 30 frames. A track played once
+   that has come to its end is forgotten (`bgm-over?`): asked for again it starts again.
 2. The stage music started: the calm parts full, the chase and panic silent, the global volume
    fading in over 90 frames; each sequence's volume is its own times the global one.
 
@@ -36,7 +37,7 @@ the tables in `story/strings.fs` (`bgm-track`, `stage-table`, `stage-file`).
    volume back, those channels centred) by how near he is on foot (straight when there's no
    way; his `stalker-reach`) - MusicDir_ChaseStep's table, the
    same for every stage: within 30 210 and bend 111, ... within 150 115 / 48, further 105 / 43;
-   no stalker in the game, silent - fading there at 2.5 a frame, the stage's flagged channels
+   one off stage or elsewhere the last too; none loaded, silent - fading there at 2.5 a frame, the stage's flagged channels
    bent along (channel 0; stage 3 channel 5 too). A bend crosses the whole range over its
    frames (127 / frames a frame); a fade to the volume a track has leaves its fade going. At the panic's stage 4 the panic alone at
    once, its channels 3..8 silent; at stage 5 they are back; below 4, back to the danger's music.

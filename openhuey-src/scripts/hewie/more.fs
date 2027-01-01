@@ -72,11 +72,11 @@ create behind-at /vec allot
 \ ---- step-off-target-act: stepping away from his target while it stands within 6
 \ (Hewie_StateStepAwayTarget) ----
 : st-step-away-target ( -- )
-    his-target @ dup with? 0= if  drop to-default exit  then
+    his-target @ dup stands-here? 0= if  drop to-default exit  then
     dup body-at his-at vec-dist-xz 6e f> if  drop to-default exit  then
     back-off ;
 : step-away-target ( -- )
-    his-target @ with? 0= if  to-default exit  then
+    his-target @ stands-here? 0= if  to-default exit  then
     free-mode his-mode !  target-look look!  0 his-t1 !  on-command his-cmd !  ['] st-step-away-target behave ;
 
 \ ---- pushed-back-act: pushed back 4, less 0.5 a frame (as his yelp); pushed-out-act: by a door,

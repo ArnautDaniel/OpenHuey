@@ -5316,9 +5316,22 @@ static int spray_step(System *s) {   /* BloodSpray_Update: 0 once all are gone *
 
 /* ---- ThingBurst: where a thing breaks or a character is shoved - 16 brown pieces thrown out
  * (pushed harder for 4 frames, then falling for 10, fading and darkening) and 16 puffs rising
- * from it (out under the floor) ---- */
+ * from it (out under the floor). ThingPuff (a stone going off) is the puffs alone, a darker brown
+ * and up to twice the size (kind 1: its pieces never shown) ---- */
 
-int particles_puffs(Vec3 at) {   /* ThingBurst_SetParams */
+static void puff_rising(Part *p, Vec3 at, int i, int stone) {
+    if (stone) {
+        colour(p, 0x48, 0x30, 0x10, i % 2 == 0 ? 0x40 : 0x80);
+    } else {
+        colour(p, 0x5F, 0x48, 0x1C, i % 2 == 0 ? 0x40 : 0x80);
+    }
+    p->at = vec3(at.x + 2.0f * half(), at.y, at.z + 2.0f * half());
+    square(p, 0.1f + (stone ? 1.0f : 0.5f) * rnd());
+    p->v = vec3(1.5f * half(), 2.5f * (0.1f + rnd()) - 0.5f, 1.5f * half());
+    p->radius = 0.02f + 0.1f * p->v.y;   /* (how fast it slows) */
+}
+
+int particles_puffs(Vec3 at, int stone) {   /* ThingBurst_SetParams, ThingPuff_SetParams */
     int h = new_system(PUFFS, at), i;
     System *s;
 
@@ -5327,6 +5340,7 @@ int particles_puffs(Vec3 at) {   /* ThingBurst_SetParams */
     }
     s = &sSys[h];
     s->engines = 1;
+    s->kind = stone;
     s->n = 32;   /* (0..15 the pieces, 16..31 the puffs) */
     look(s, 0x10, 1, -1, 0x20, 0x40, 32, 32, 16, 0x40);
     s->batch2 = sprites_new();
@@ -5336,7 +5350,7 @@ int particles_puffs(Vec3 at) {   /* ThingBurst_SetParams */
         sprites_flags(s->batch2, 0x40, 0x19);
     }
     at.y += 1.0f;
-    for (i = 0; i < 16; i++) {
+    for (i = 0; i < 16 && !stone; i++) {
         Part *p = &s->p[i];
         float k = 0.1f + 0.05f * rnd();
 
@@ -5350,17 +5364,11 @@ int particles_puffs(Vec3 at) {   /* ThingBurst_SetParams */
         p->angle = p->v.z / 8.0f;
     }
     for (i = 16; i < 32; i++) {
-        Part *p = &s->p[i];
-
-        colour(p, 0x5F, 0x48, 0x1C, i % 2 == 0 ? 0x40 : 0x80);
-        p->at = vec3(at.x + 2.0f * half(), at.y, at.z + 2.0f * half());
-        square(p, 0.1f + 0.5f * rnd());
-        p->v = vec3(1.5f * half(), 2.5f * (0.1f + rnd()) - 0.5f, 1.5f * half());
-        p->radius = 0.02f + 0.1f * p->v.y;   /* (how fast it slows) */
+        puff_rising(&s->p[i], at, i, stone);
     }
     return h;
 }
-static int puffs_step(System *s) {   /* ThingBurst_Update (burst_update: 16 pieces, 16 puffs) */
+static int puffs_step(System *s) {   /* ThingBurst_Update (burst_update: 16 pieces, 16 puffs - over once the pieces are); ThingPuff_Update (the puffs) */
     int i, going = 0;
 
     for (i = 0; i < 16; i++) {
@@ -5394,14 +5402,14 @@ static int puffs_step(System *s) {   /* ThingBurst_Update (burst_update: 16 piec
     s->timer++;
     for (i = 16; i < 32; i++) {
         Part *p = &s->p[i];
-        float h;
 
         if (p->rgba[3] <= 0) {
             continue;
         }
+        going |= s->kind;
         p->at = vec3_add(p->at, p->v);
         p->v.y -= p->radius;
-        if (navmesh_find(&gEngine.room.nav, p->at, 1000.0f, &h) >= 0 && p->at.y < h) {
+        if (under_floor(p->at)) {
             p->rgba[3] = 0;
             continue;
         }

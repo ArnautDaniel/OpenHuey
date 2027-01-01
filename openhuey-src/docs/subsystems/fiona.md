@@ -577,3 +577,10 @@ is behind it (not only when she's chased); the drags and the homunculi's struggl
 (Motion_Play); a door's held stick taken from her last direction, the old steering ended first
 (Fiona_Vt34). Left as they are: her panic stumble's plight (the original's moveSub there is
 whatever it was before).
+
+**Read again, 2027-01.** Against fiona.c: the stalker touching her, a walk to a spot is over (`walk-to-spot`
+-1) and the gestures of tending Hewie are given up; no hold of a door while he is on its passage
+(Fiona_StateDoorWalk); with "go for it" she looks at the stalker first, if in her sight, and with "stay" and
+"come" at Hewie in sight or not (`look-after!`), her eyes on him through the tending; faded from sight, no
+bumping into a stalker a script or a scene has (his `stalker-ties`); falling she isn't moved into a
+doorway (floor flag 1); getting up, the point 4 ahead that may undo her turn is kept for the rest of the frame.

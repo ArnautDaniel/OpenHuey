@@ -178,8 +178,8 @@ int particles_welling(Vec3 at, int tri);
 /* the system `p` the engine's from now on: freed once it has ended (made from the scripts and let go) */
 void particles_engines(int p);
 /* ThingBurst (ShoveBurst_Init): 16 brown pieces thrown out and 16 puffs - where a thing breaks
- * or someone is shoved hard. The engine's */
-int particles_puffs(Vec3 at);
+ * or someone is shoved hard; `stone` (ThingPuff): a stone going off, puffs alone. The engine's */
+int particles_puffs(Vec3 at, int stone);
 
 void particles_tick(Vec3 camera);
 /* still going (made, not ended by itself) */

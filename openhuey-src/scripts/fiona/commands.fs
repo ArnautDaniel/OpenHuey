@@ -7,7 +7,7 @@
 \ (stay / come), 4 right (praise; held: more), 5 left (scold). They are read only under state
 \ flag 0xD (the story: Hewie is hers to command) and not 0x2B.
 IN: fiona.commands
-USING: engine vectors game-state actors messages hewie-names common facts keys fiona.state fiona.anims fiona.model fiona.moving fiona.spots fiona.looks flag-names floor-flags ;
+USING: engine vectors game-state actors messages hewie-names common facts keys fiona.state fiona.anims fiona.model fiona.moving fiona.spots fiona.looks fiona.slam flag-names floor-flags ;
 
 : dog-at ( -- v )  hewie-id body-at ;
 : dog-dist ( F: -- d )  dog-ok? if  her-at dog-at vec-dist  else  1000e  then ;
@@ -132,11 +132,17 @@ create ch-at /vec allot
     plain-commands state-flag? if  -1 her-look-after !  else  face-after  then
     settled? if  idle-after-command  ['] look-around her-act !  then ;
 
-\ ---- the gesture for "praise" while he is down (0x2A: Fiona_StateWalkThenGesture ..) ----
-: gesture-end ( -- )  ended? if  to-idle  then  root-move ;
-: gesturing ( -- )  ended? if  command-hewie  tend-anim play-now  ['] gesture-end her-act !  then  root-move ;
-: gesture-lead-in ( -- )  ended? if  tend-lead-in-anim play-now  ['] gesturing her-act !  then  root-move ;
+\ ---- the gesture for "praise" while he is down (0x2A: Fiona_StateWalkThenGesture ..): given up
+\ with the stalker touching her (fiona_caught); her eyes on Hewie till it ends (gesture_look) ----
+: gesture-end ( -- )  stalker-touching? if  to-idle exit  then  ended? if  to-idle  then  root-move ;
+: gesturing ( -- )
+    stalker-touching? if  to-idle exit  then  face-after
+    ended? if  command-hewie  tend-anim play-now  ['] gesture-end her-act !  then  root-move ;
+: gesture-lead-in ( -- )
+    stalker-touching? if  to-idle exit  then  face-after
+    ended? if  tend-lead-in-anim play-now  ['] gesturing her-act !  then  root-move ;
 : walk-then-gesture ( -- )
+    stalker-touching? if  to-idle exit  then  face-after
     settled? 0= if  walk-look exit  then
     tend-start-anim -1 play-table  ['] gesture-lead-in her-act ! ;
 
@@ -192,12 +198,16 @@ create ch-at /vec allot
 \ ---- Fiona_StateActionOver ----
 : meeting? ( -- flag )  her-sub @ dup rouse-cmd = over scold-near-cmd = or swap pat-cmd = or ;   \ (by his side)
 
+: glance-at ( id -- )  dup in-sight? if  her-look-after !  else  drop  then ;
+: look-after! ( -- )   \ whom she looks at with it: going for it, the stalker first; else Hewie, with her -
+    -1 her-look-after !   \ in sight but for "stay" and "come"
+    meeting? if  exit  then
+    her-sub @ go-for-it-cmd = if  stalker-in-room dup 0< if  drop  else  glance-at  then  then
+    her-look-after @ 0< 0=  dog-ok? 0= or if  exit  then
+    her-sub @ dup stay-cmd = swap come-cmd = or if  hewie-id her-look-after !  else  hewie-id glance-at  then ;
 : action-over ( -- )
     settled? if
-        -1 her-look-after !   \ (whom she glances at after it: Hewie, with her and in sight)
-        meeting? 0=  dog-ok? and if
-            hewie-id dup in-sight? if  her-look-after !  else  drop  then
-        then
+        look-after!
         her-sub @ case
             tend-cmd of  ['] walk-then-gesture her-act !  endof
             rouse-cmd of  meet-type hewie-id send meet-me  ['] meet-waiting her-act !  endof

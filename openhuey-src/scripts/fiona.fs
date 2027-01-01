@@ -93,6 +93,7 @@ create goal /vec allot
 \ (and not the stalker) as the frame began (Fiona_Update) ----
 create ap-at /vec allot
 variable stalker-apart   \ (the stalker out of contact, as he tells it - his +0x2A: through a door, on a ladder)
+variable stalker-scripted   \ (a script or a scene has him - his +0xE0)
 : touching ( -- n )   \ (Fiona_Touching: 2 the stalker, 1 Hewie, 0 neither)
     stalker-in-room touching? if  2 exit  then  dog-in-room touching? 1 and ;
 : push-from ( id -- )
@@ -273,7 +274,7 @@ $1C constant softened-layer
 \ faded from sight, the stalker walking into her (on his feet, not busy; she not held): he has
 \ her (a hold, Fiona_Update's request 4 / 6, how 3)
 : bumped ( -- )
-    her-fade @ 0<>  her-st-cond @ 2 = or  her-mode @ 4 = or if  exit  then
+    her-fade @ 0<>  her-st-cond @ 2 = or  stalker-scripted @ or  her-mode @ 4 = or if  exit  then
     stalker-in-room dup 0< if  drop exit  then
     self over 1e 0e bodies-touching? 0= if  drop exit  then
     0 her-still-t !  false unseen!  6 3 rot 0e struck drop ;
@@ -342,7 +343,7 @@ behaviour free
   on text-shown ( on -- )  her-reading ! ;
   on equipment ( boots earrings costume choker -- )  2drop 2drop  show-equipment ;   \ (the sub screen: Fiona_ShowEquipment)
   on stalker-doing ( room mode sub cond hp hp-max kind alert came -- )  her-st-came !  2drop 2drop  her-st-cond !  drop her-st-mode !  drop ;
-  on stalker-ties ( scripted apart linked -- )  drop  sender stalker-in-room = and stalker-apart !  drop ;
+  on stalker-ties ( scripted apart linked -- )  drop  sender stalker-in-room = and stalker-apart !  sender stalker-in-room = and stalker-scripted ! ;
   on stalker-stride ( dx dz -- )   \ (the stalker in her room's step: Fiona_KeepApart)
       sender stalker-in-room = if  cell>f her-st-dz f!  cell>f her-st-dx f!  else  2drop  then ;
   on scene ( on -- )  her-in-scene ! ;   \ (a cutscene has her)

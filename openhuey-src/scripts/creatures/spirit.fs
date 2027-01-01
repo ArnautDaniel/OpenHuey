@@ -73,8 +73,11 @@ $80 constant vanish-noise   \ (a blue one's going: how loud, in its room)
     straight-only? another-level? 0= or if  false exit  then
     her-dist f@ 2e f< if  1 tries +!  then
     tries @ most-tries >=  self body-tri her-tri <> and dup if  0 tries !  true gave-up !  then ;
+: way-straight? ( -- flag )   \ (over its paths' mask: the straight-only kinds' must end on her triangle, the others'
+    straight-only? if  path-mask reaches-her? exit  then   \ anywhere under her - another level's: `giving-up?` ends that)
+    in-play? 0= if  false exit  then  self body-tri my-at her-at path-mask v-walk 0< 0= ;
 : straight-at-her ( -- went? )
-    path-mask reaches-her? 0= if  false exit  then   \ (its paths' mask)
+    way-straight? 0= if  false exit  then
     my-path path-clear
     giving-up? if  false exit  then
     her-dist f@ 1e f<= her-mode @ thrown-mode = and 0= if  her-at advance drop  then  true ;

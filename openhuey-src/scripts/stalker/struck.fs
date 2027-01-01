@@ -7,7 +7,7 @@
 \ tables for in front, behind). After it, enough damage (Debilitas 20, kind 6 80) and he gives up:
 \ his cry, held off - he goes out of the room for a while.
 IN: stalker.struck
-USING: engine game-state actors messages common facts flag-names paths vectors stalker.state stalker.senses stalker.moving stalker.search stalker.travel stalker.doorway stalker.tables stalker.attack stalker.chase stalker.names stalker.anims stalker.sounds ;
+USING: engine game-state actors messages common facts flag-names paths vectors stalker.state stalker.senses stalker.moving stalker.search stalker.travel stalker.doorway stalker.tables stalker.attack stalker.chase stalker.names stalker.anims stalker.sounds floor-flags ;
 
 \ ---- in a doorway (PursuerGroup_Find 0x20: in an exit's door area): the short flinches; not
 \ downed there ----
@@ -43,7 +43,7 @@ USING: engine game-state actors messages common facts flag-names paths vectors s
     my-mode @ held-off = if  off-home exit  then   \ (held off already: on home)
     sees-fiona @ if  chase-begin  else  my-mode @ after-her = if  chase-start  else  search-again  then  then ;
 : recovered ( -- )
-    0 reeling !  0 apart !   \ (his step done: in contact again - Pursuer_FrameUpdate)
+    0 reeling !  0 apart !  0 in-attack !   \ (his step done: in contact again - Pursuer_FrameUpdate)
     hp @ 0> 0= if  hp-max @ hp !  then
     give-up? if  give-up exit  then
     growl-after @ my-mode @ held-off <> and if  stumble-growl 7 sound  then  0 growl-after !
@@ -56,9 +56,9 @@ USING: engine game-state actors messages common facts flag-names paths vectors s
 : flinching ( -- )
     root-move
     flinch-key?  by-her @ and  my-mode @ held-off <> and  her-reach @ 3 and 0= and if
-        0 by-her !  0 reeling !
-        ['] chase-run step!  0 chase-t !  -1 combo !
-        fiona body-at heading-to yaw f- angle-wrap fabs pi f2/ f< if  strike-back-front  else  strike-back-behind  then  choose  exit
+        0 by-her !
+        fiona body-at heading-to yaw f- angle-wrap fabs pi f2/ f< if  strike-back-front  else  strike-back-behind  then  rolled-row
+        over watch-act <> if  0 reeling !  ['] chase-run step!  0 chase-t !  -1 combo !  take-up exit  then  2drop   \ (nothing new: on with his flinch)
     then
     ended? if  recovered  then ;
 : flinch ( dir -- )
@@ -147,8 +147,15 @@ enum: down-stage#  falling lying twitching getting-up ;
     then
     cond @ down-cond <> if  0 reeling !  then
     push-exit @ making-for !  -1 push-exit !  out  true ;
+\ the floor he stands on free (Actor_TriFreeFor: not a step or a doorway, not in a door's area)
+: floor-free? ( -- flag )
+    self body-tri dup 0< if  drop false exit  then  nav-flags doorway-or-step and if  false exit  then
+    8 0 do  i door-here? if  i 0 my-at vec@ door-in-area?  i 1 my-at vec@ door-in-area? or if  false unloop exit  then  then  loop
+    true ;
+\ forward only from such floor (Pursuer_StateKnockedDown)
 create ahead-at /vec allot
 : floor-ahead? ( -- flag )
+    floor-free? 0= if  false exit  then
     yaw self body-dims fswap fdrop ahead-at my-at vec-ahead
     self body-tri my-at ahead-at self body-mask v-walk 0< 0= ;
 \ (Pursuer_StateDownAndUp: each frame of his fall from the leg, $1709 - carried into a doorway with no health

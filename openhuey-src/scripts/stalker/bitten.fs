@@ -104,10 +104,6 @@ defer bitten-over ( -- )
 \ ---- Hewie's attack asked (Pursuer_EventConcerns kind 9, Pursuer_GrabOrder): in her room, not
 \ bitten, down, reeling or leading her; asked by Hewie, on floor he may stand on too
 \ (Actor_TriFreeFor: not a step or a doorway, not in a door's area) ----
-: floor-free? ( -- flag )
-    self body-tri dup 0< if  drop false exit  then  nav-flags doorway-or-step and if  false exit  then
-    8 0 do  i door-here? if  i 0 my-at vec@ door-in-area?  i 1 my-at vec@ door-in-area? or if  false unloop exit  then  then  loop
-    true ;
 : grip? ( kind -- tri | -1 ) ( F: -- yaw | )
     away?  bitten @ or  cond @ down-cond = or  leading @ or  in-game @ 0= or  hewie here? 0= or if  drop -1 exit  then
     grip-spot ;

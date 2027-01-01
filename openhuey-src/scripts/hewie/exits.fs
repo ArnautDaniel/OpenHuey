@@ -31,10 +31,12 @@ create try-at /vec allot
             dup 0< if  drop i  else  i ex-d f@ dup ex-d f@ f<= if  drop i  then  then
         then
     loop ;
-: flee-exit ( from both? -- e | -1 )
-    drop   \ (passable for `from` too: the doors here don't tell one passer from another)
+: stalker-passes? ( e -- flag )   \ (Progress_DoorPassable for him: not locked against the stalkers)
+    room-id swap room-exit-door  dup 0< if  drop false exit  then  stalker-kind doors:locked-against? 0= ;
+: flee-exit ( from both? -- e | -1 )   \ (both: one the stalker, `from`, may pass too)
+    {: both :}
     dup self <> over with? 0= and if  drop -1 exit  then
-    8 0 do  dup i measure  loop  drop
+    8 0 do  dup i measure  both i stalker-passes? 0= and if  -1e i ex-d f!  then  loop  drop
     8 0 do
         nearest dup 0< if  unloop exit  then
         dup exit-in dup 0< 0= if

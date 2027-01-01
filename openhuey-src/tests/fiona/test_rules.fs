@@ -3,7 +3,7 @@
 \ out of others. Headless:
 \   build/openhuey-src/openhuey --test openhuey-src/tests/fiona/test_rules.fs
 IN: test-fiona-rules
-USING: floor-flags vectors tester engine game-state actors messages room-names game keys items items.names facts flag-names vectors common fiona.state fiona.model fiona.anims fiona.moving fiona.controls fiona.slam fiona.fear fiona.hurt fiona.defend fiona.letgo fiona debug ;
+USING: hewie-names floor-flags vectors tester engine game-state actors messages room-names game keys items items.names facts flag-names vectors common fiona.state fiona.model fiona.anims fiona.moving fiona.controls fiona.slam fiona.fear fiona.hurt fiona.defend fiona.letgo fiona debug ;
 
 : her@ ( xt -- x )  fiona enter  execute  leave-actor ;
 : mode ( -- n )  [: her-mode @ ;] her@ ;
@@ -151,6 +151,38 @@ testing her move through anything (+0x2B) keeps her height, plus the step's rise
 free!  [: her-at vec@ {: F: x y z :}  x 40e z her-at vec! ;] her@
 T{ [: 0e 0.1e 5e fiona.moving:move-any ;] her@  her-y -> 45 }T
 [: 0 fiona:arrive-at ;] her@  free!
+
+testing the stalker touching her, she gives up what she walks to or tends (fiona_caught); alone she goes on with it
+: him ( -- id )  s" debilitas" actor-named ;
+create him-at 12 allot
+: him-by ( F: d -- )   \ (d ahead of her, on her floor, this frame)
+    [: her-heading f@  her-yaw f@ ;] her@ fdrop  him-at [: her-at ;] her@ vec-ahead
+    him enter  room-id  him-at 0 v-tri-in  him-at vec@ body-place  leave-actor ;
+: tending? ( -- flag )  [: own-mode her-mode !  tend-anim fiona.commands:play-now  ['] fiona.commands:gesture-end her-act !  fiona.commands:gesture-end  her-act @ ['] fiona.commands:gesture-end = ;] her@ ;
+T{ tending? -> -1 }T  free!
+front-garden-2 room!  3 run-frames   \ (a room with a door's passage)
+stalkers-blind state-flag-set  room-id s" fiona" actor-named body-tri him send stalker-in  deliver
+0e him-by
+T{ [: stalker-touching? ;] her@ 0<>  tending? -> -1 0 }T
+testing ... whom she looks at with a command: going for it the stalker in her sight, else Hewie (not here)
+8e him-by
+T{ [: go-for-it-cmd her-sub !  fiona.commands:look-after!  her-look-after @  stay-cmd her-sub !  0 her-look-after !  fiona.commands:look-after!  her-look-after @
+      -1 her-look-after !  0 her-sub ! ;] her@  swap him = -> -1 -1 }T
+testing ... faded from sight, he walks into her: not while a script has him (his +0xE0)
+0e him-by
+: bumps ( scripted -- mode )   \ (her mode after it, put back)
+    [: fiona:stalker-scripted !  0 her-st-cond !  own-mode her-mode !  her-fade @  0 her-fade !  fiona:bumped  her-fade !  her-mode @  idle  0 fiona:stalker-scripted ! ;] her@ ;
+T{ -1 bumps 0=  0 bumps 0= -> -1 0 }T
+testing ... and no hold of a door with him on its passage (Fiona_StateDoorWalk: his bit 8)
+variable p-exit   \ (an exit with a passage, one of its triangles)
+: on-passage ( -- tri )
+    8 0 do  nav-tris 0 do  j 0 i door-on-side?  j 1 i door-on-side? or if  j p-exit !  i unloop unloop exit  then  loop  loop  -1 ;
+him enter  room-id  on-passage  dup tri-center  body-place  leave-actor
+T{ [: p-exit @ her-door-exit !  fiona.doors:stalker-in-its-way? ;] her@ 0<> -> -1 }T
+8e him-by
+T{ [: fiona.doors:stalker-in-its-way? ;] her@ -> 0 }T
+him send stalker-out  deliver  stalkers-blind state-flag-clear  free!
+front-garden-3 room!  3 run-frames  [: 0 fiona:arrive-at ;] her@  free!
 
 full-suite   \ (on: waits, scenes, walks - the full run's)
 : up? ( n -- flag )  0 ?do  game-tick  mode 0= if  true unloop exit  then  loop  false ;

@@ -2,14 +2,14 @@
 \ notices, his own decisions, his mode's behaviour (calm / wary / tense), what he does next by
 \ his trust (the weighted lists), and his body as it is shown (overlays, neck, feet, sounds).
 IN: hewie.mind
-USING: engine actors common facts paths vectors messages hewie-names hewie.state hewie.body hewie.tables hewie.anims hewie.sounds hewie.model hewie.moving hewie.states hewie.offscreen hewie.fight hewie.actions hewie.commands hewie.fetch hewie.exits hewie.steered flag-names floor-flags keys ;
+USING: engine actors common facts paths vectors messages hewie-names hewie.state hewie.body hewie.tables hewie.anims hewie.sounds hewie.model hewie.moving hewie.states hewie.offscreen hewie.fight hewie.actions hewie.commands hewie.fetch hewie.exits hewie.more hewie.steered flag-names floor-flags keys ;
 
 \ report_fiona_near: how near she is, for the story (1 within 20, 2 within 50, 3 further)
 : report-near ( -- )
     her-with? 0= if  exit  then
     her-dist  fdup 20e f<= if  fdrop 1  else  50e f<= if  2  else  3  then  then  dup his-near !  broadcast hewie-near ;   \ (the panic weighs by it)
 \ Hewie_Alert: what he is alert to, the danger told (alerted): the stalker in his room within 200,
-\ ahead of his head (125 degrees); elsewhere, an exit of his room into the stalker's room (the
+\ ahead of his head (125 degrees), nothing between them (clear-way?: before 0.3.6 through walls too); elsewhere, an exit of his room into the stalker's room (the
 \ exit); else the stalker heard (his noise, last frame). Nothing new: an exit's alert is let go,
 \ and any once the stalker is out of his room
 : ahead-within? ( id -- flag )   \ (within 200, ahead of his head)
@@ -22,7 +22,7 @@ USING: engine actors common facts paths vectors messages hewie-names hewie.state
 : alert ( -- )
     pursuer dup active? 0=  his-away @ or  his-cond @ down-cond = or if  drop no-alert his-alert !  exit  then
     {: stalker :}
-    stalker with? if  stalker ahead-within? if  stalker sight-alert alert!  exit  then
+    stalker with? if  stalker ahead-within? if  stalker clear-way? if  stalker sight-alert alert!  exit  then  then
     else  stalker body-room exit-into  dup 0< 0= if  exit-alert alert!  exit  then  drop  then
     his-heard-src @ stalker-noise = if  stalker chase-alert alert!  exit  then
     his-alert @ exit-alert =  stalker with? 0= or if  no-alert his-alert !  then ;
@@ -256,13 +256,19 @@ USING: engine actors common facts paths vectors messages hewie-names hewie.state
             whining? 0= if  whine-praise-act 0 want  then
         then
     then ;
-\ Hewie_StandingFrame (while a cutscene plays): down stays down; a slope; Fiona right by him
+\ Hewie_StandingFrame (while a cutscene plays): down stays down; a slope; whoever stands right by
+\ him - her, the stalker, one of the cast - he steps off from (before 0.3.6 only from her)
+: right-by? ( id -- flag )  dup stands-here? if  body-at his-at vec-dist-xz 5e f<  else  drop false  then ;
+: crowder ( -- id | -1 )   \ (the first of them)
+    her right-by? if  her exit  then
+    pursuer right-by? if  pursuer exit  then
+    6 3 do  i cast-of right-by? if  i cast-of unloop exit  then  loop  -1 ;
 : standing-frame ( -- )
     his-away @ his-mode @ or if  exit  then
     his-cond @ down-cond = if  down-stays-down exit  then
     off-slope? if  off-slope-act 0 want  exit  then
     his-action @ step-off-target-act = if  exit  then
-    her-with? if  his-at fiona-at vec-dist-xz 5e f< if  her his-target !  step-off-target-act 0 want  then  then ;
+    crowder dup 0< if  drop  else  his-target !  step-off-target-act 0 want  then ;
 
 \ ---- his mode's behaviour (Hewie_StateCalm / Wary / Tense): as the danger changes ----
 create mood-acts  3 cells allot

@@ -3,7 +3,7 @@
 \ to the heading - a quarter turn (0x400 / 0x401) or a half turn (0x402) on the way, else a
 \ straight last part - and ends with a stop. Doors and the story's moves use it.
 IN: fiona.spots
-USING: engine messages vectors common paths fiona.state fiona.anims fiona.model fiona.moving ;
+USING: engine messages vectors common paths fiona.state fiona.anims fiona.model fiona.moving fiona.slam ;
 
 \ the walk's flags (her-wk): turning left, a quarter turn, a half turn, the last part, there,
 \ stopping, the last part started, the turn animation half weighted
@@ -50,7 +50,7 @@ quarter-turn-wk half-turn-wk or constant turning-on-way-wk   last-started-wk sto
             fdrop  0e her-wk-step f!  turn-left-to 0.045e f* 2e f* her-wk-turn f!
         then then
     then ;
-\ a frame's walk: 0 there, 1 on the way, -1 she can't (no way, a wall)
+\ a frame's walk: 0 there, 1 on the way, -1 she can't (no way, a wall, the stalker touching her)
 : walk-to-spot ( -- r )
     there-wk wk? if  0 exit  then
     last-part-wk wk? 0= if
@@ -82,6 +82,7 @@ quarter-turn-wk half-turn-wk or constant turning-on-way-wk   last-started-wk sto
     her-path her-at her-wk-step f@ path-ahead                                ( turned? i )
     ahead blocked-floor v-tri-in dup 0< if  2drop drop -1 exit  then
     her-tri !  her-at ahead vec-copy  her-path path-i!                       ( turned? )
+    stalker-touching? if  drop -1 exit  then
     last-part-wk wk? 0= if  drop 1 exit  then
     -1 her-wk-n +!
     settled? 0= if  drop 1 exit  then

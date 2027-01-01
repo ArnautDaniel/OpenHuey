@@ -31,7 +31,11 @@ $1904 constant hold-blow-anim   $E00 constant blow-anim   $E04 constant blow-2-a
 : go-under ( rise-anim rise-xt -- )   \ (Lorenzo2_Sink: out of sight, 15 frames)
     rise-xt !  rise-anim !  0 my-model @ actor act.visible l!  15 under-t !
     sinking my-at vec@ sink-ring ;
+: short-of-her ( -- )   \ (up in his sweep, she still within 5 of his goal: 5 short of it - Lorenzo2_Rise)
+    rise-at quarry body-at vec-dist 5e f< 0= if  exit  then
+    rise-tri @ rise-at plan 0> if  way-left 5e f- 0e fmax goal-along  then ;
 : up-again ( -- )   \ at his goal, facing her, seen again
+    rise-anim @ sweep-anim = if  short-of-her  then
     room-id rise-tri @ rise-at vec@ body-place
     quarry body-at heading-to yaw!  -1 my-model @ actor act.visible l!
     rising my-at vec@ sink-ring
@@ -50,9 +54,9 @@ $1904 constant hold-blow-anim   $E00 constant blow-anim   $E04 constant blow-2-a
     my-kind @ kind39-kind = if  nip fiona = if  sees-fiona  else  sees-hewie  then  @ 0<> exit  then
     swap m.reach f@ reached? ;
 : may-go-her? ( -- flag )  her-reach @ 1 and 0= ;   \ (Pursuer_MayGoForTarget)
-\ (his: only while she may be gone for, his cry 12 with it - Lorenzo2_StateSweep; before 0.2.42 neither)
+\ (only while she may be gone for, his cry 12 with it - Lorenzo2_StateSweep, kind 39's too: Lorenzo2b_Sweep)
 : sweep-hits ( e -- )
-    my-kind @ kind39-kind <>  may-go-her? 0= and if  drop exit  then
+    may-go-her? 0= if  drop exit  then
     dup fiona sweep-reaches?  swept @ 1 and 0= and if
         dup m.kind @  over stumble?  2 pick m.threat f@ f>cell  fiona send hit  1 swept @ or swept !  12 cry !
     then
@@ -82,7 +86,7 @@ $1904 constant hold-blow-anim   $E00 constant blow-anim   $E04 constant blow-2-a
 \ ---- his second: stalking from below (Lorenzo2_StartStalkBelow / StateApproach / StateRise) ----
 : sinking-to-her ( -- )
     root-move  ended? 0= if  exit  then
-    way-to-her fdup f0< if  fdrop goal-here  else  5e f- 0e fmax goal-along  then
+    way-to-her fdup f0< if  fdrop goal-here  else  goal-along  then
     sweep-anim ['] sweeping go-under  ['] under own-act-1 act! ;
 : below-start ( -- )
     may-go-her? 0= if  holds-back exit  then

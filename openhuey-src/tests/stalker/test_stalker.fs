@@ -106,6 +106,19 @@ T{ 30 5e combo-over-with  [: in-attack @  chase-act @ back-off-act = ;] his -> -
 T{ 30 50e combo-over-with  [: in-attack @ ;] his -> -1 }T
 T{ 30 150e combo-over-with  [: in-attack @ ;] his -> 0 }T
 [: 0 in-attack !  0 hold-off ! ;] his  2 run-frames
+testing ... but his second and third taunts, the way round and "nothing new" begin no attack (Pursuer_PickFromTable):
+testing ... from his chase he is in his chase still, in an attack he is in it still; a first taunt begins one
+: taken-up ( act arg was -- now )  [: in-attack !  take-up  in-attack @  0 in-attack ! ;] his ;
+T{ taunt-3-act 1 0 taken-up  round-act -1 0 taken-up  watch-act -1 0 taken-up -> 0 0 0 }T
+T{ taunt-2-act 1 -1 taken-up  taunt-act 1 0 taken-up -> -1 -1 }T
+testing ... losing sight of her cuts short neither what he picked from his tables (his charge) nor a turn on the
+testing ... spot, a third taunt (PURSUER_STEP_NEXT 0); walking at her, he goes to where she was
+: cut-short? ( act attacking -- flag )   \ (her out of his sight meanwhile)
+    [: in-attack !  ['] chase-run step!  chase-act !  ['] noop act-xt !  lost-her
+       stalker.state:step @ ['] chase-run <>  0 in-attack !  chase-begin ;] his ;
+T{ own-act-2 -1 cut-short?  turn-act 0 cut-short?  taunt-3-act 0 cut-short?  walk-at-act 0 cut-short? -> 0 0 0 -1 }T
+testing ... and a blow that breaks his attack off ends it (his step over: on as before)
+T{ [: -1 in-attack !  0 hits !  recovered  in-attack @ ;] his -> 0 }T
 testing his combo over, no move of it is left to run (Pursuer_BehaviourEnded): its act none
 T{ [: 0 combo-start  combo-over  act-xt @ ['] noop =  combo @ ;] his -> -1 -1 }T
 testing through a door, what he was about in the room he left is let go (Pursuer_ThroughDoor): unshaken,
@@ -133,6 +146,9 @@ testing heading for her room out of sight with no way there: waiting about inste
 testing ... (Pursuer_PickExit's +0x16F4, Pursuer_ModesSearching mode 3) - not heading for her for ever
 T{ [: my-room  room-names:off-map-27 body-room!  0 hunting-dog !  heading-for-her mode!  stalker.travel:modes-away  my-mode @  swap body-room! ;] his -> 3 }T
 s" fiona" actor-named body-tri debug:debilitas-tri  2 run-frames
+testing ... and the summoner's countdown run out, he gives her up and waits about, to be taken (Pursuer_ModesSearching mode 1); not before
+: heads ( secs -- mode )  [: cool-left !  0 hunting-dog !  heading-for-her mode!  stalker.travel:modes-away  my-mode @  -1 cool-left ! ;] his ;
+T{ 0 heads  3000 story.kit:summoner-waits  2 run-frames  [: cool-left @ 2900 > ;] his -> 3 -1 }T   \ (as his countdown runs from here on: he keeps after her)
 testing his search of her room is given 30 seconds (+0x1794 1800; Stalker_ThinkTimers): out, the stop he makes for is his last
 T{ [: search-again  search-cap @ ;] his -> 1800 }T
 T{ [: 1 route-next !  4 route-end !  1 search-cap !  stalker.search:cap-down  route-end @ search-cap @ ;] his -> 2 0 }T
