@@ -121,15 +121,21 @@ Left for F1: the camera-cut steering is built but untested (a cut needs the stor
 setups). (The slow locked-door try, her motion sounds and voice came later: `fiona/doors.fs`,
 `fiona/voice.fs`.)
 
-**Keeping apart** (Fiona_KeepApart, fiona.fs `keep-apart`): free and overlapping the stalker,
+**Keeping apart** (Fiona_KeepApart, fiona.fs `keep-apart`): whatever she is doing - her kick and her
+shove too, so she stops at whom she meets - unless a script has her or she is out of contact
+(+0x2A, below); overlapping the stalker,
 she is pushed out to their radii apart - along his step this frame (`stalker-stride`, his root
 motion while it takes him ahead) 20 on plus the way from him to her when he steps at her, else
-straight away; a push off her floor leaves her where she is, out of contact (+0x2A) - no more
-pushing until she touches neither; nor while he is out of contact himself (his +0x2A, as he
+straight away; a push off her floor leaves her where she is, out of contact - no more
+pushing until she moves on her own and touches neither; nor while he is out of contact himself (his +0x2A, as he
 tells it: `stalker-ties` - through a door, on a ladder). Overlapping Hewie she is put out of him (`push-out`,
 Actor_PushOut: their radii + 0.01 apart, straight away or turned 2, 4 .. 180 degrees either way
 until reached over her floor), else back to where she was. None of it when she touched Hewie
-(and not the stalker) as the frame began. `idle` (Fiona_ToIdle) sets the stick back to the
+(and not the stalker) as the frame began. Out of contact too (`apart-acts`, and the reactions):
+thrown, fallen, led off or dragged, held down by homunculi, on a ladder and falling off it, going
+through a door, trying a locked one, walking to a spot past Hewie, just arrived in a room; in the
+run, the stalker down. Her body (what the touches are measured by) goes with her at each step
+(`body-here`), not at the frame's end. `idle` (Fiona_ToIdle) sets the stick back to the
 camera's (+0x1AD588 0); arriving afresh by an exit keeps a door's held stick (turn mode 3).
 These, and the buttons' refusals below, are checked by `tests/fiona/test_rules.fs`.
 
@@ -260,8 +266,9 @@ creatures are struck only in its key window; she doesn't move (the lunge and ear
 0.2.26 are gone: issue #101). The shove ($E01: her cry $3D; started by Motion_PlayOwnBlend, so held
 at its first frame with no root step while it fades in - she carries on 1.0756 a frame - then its
 root step) meets whom she touches while its key is clear: a `blow` 2, damage 5, he may stumble (`how` 1:
-rolled by him); at its end her fear up 10. Each reaches the stalker and Hewie once a blow;
-struck home (`blow-taken`) she's held still 5 frames ($90 kicked, $8F shoved) - counted down each
+rolled by him); she stops there, kept out of him to the shove's end (Keeping apart, above) - a
+homunculus only holds her still the 5 frames; at its end her fear up 10. Each reaches the stalker and Hewie once a blow;
+struck home (`blow-taken`) she's held still 5 frames ($8F kicked, $90 shoved) - counted down each
 frame whatever she is doing (Fiona_Panic's timers), let go at once if she is struck meanwhile
 (Fiona_React). Hewie is told
 (`reaction` 11) when her kick ends without striking him. Not while she is turning to push, in a

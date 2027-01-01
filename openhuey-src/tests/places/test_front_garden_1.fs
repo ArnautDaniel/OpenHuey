@@ -80,6 +80,17 @@ game:hewie send join-fiona  room-afresh  0 -235e 0e -80e put
 T{ ' fetch-begins in-place  1800 read-through
    got-broken-marionette story-flag?  [: fetched @  fiona held?  hewie held? ;] in-place -> -1 -1 -1 0 0 }T
 
+testing ... by her gesture itself: its command, told frames after the fetch has begun, never takes him from it (#143: he ran about her spot for good)
+: gesture-sent ( F: hx hz fx fz -- done? )   \ (Hewie at (hx, hz), she at (fx, fz) facing the tree: "go there")
+    {: F: hx hz fx fz :}
+    got-broken-marionette story-flag-clear  room-afresh
+    -204e fx f-  -117e fz f-  fatan2 rad>deg f>s  fx 60e fz put  hx 60e hz hewie-by-tree  130 run-frames
+    key: I true key-hold  1 run-frames  key: I false key-hold  1500 read-through
+    got-broken-marionette story-flag?  [: fiona held?  hewie held? or ;] in-place 0= and ;
+T{ -215e -70e -231e -75e gesture-sent -> -1 }T
+T{ -245e -85e -225e -70e gesture-sent -> -1 }T
+T{ -220e -55e -231e -58e gesture-sent -> -1 }T
+
 testing the crate: a blow breaks it (once)
 fg-1-breakable-broken story-flag-clear  room-afresh
 T{ -284e 61e -97e blow-at  [: the-crate breaks? ;] in-place  [: the-crate breaks? ;] in-place -> -1 0 }T

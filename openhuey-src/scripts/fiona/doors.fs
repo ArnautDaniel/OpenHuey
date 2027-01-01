@@ -34,7 +34,7 @@ $20000 constant door-floor
 : past-the-door? ( exit -- flag )  her-pos door-side 1 = 1 and  her-door-side @ <> ;
 : stepping-out ( -- )
     her-door-exit @ {: door :}
-    ended? if  0 her-noclip !  leave-door  -1 her-door-exit !  door-over  then
+    ended? if  0 her-noclip !  0 her-apart !  leave-door  -1 her-door-exit !  door-over  then
     root-move
     door past-the-door? on-door-floor? or her-out-of-reach ! ;
 \ her animation fading in: then the door swings with her
@@ -54,7 +54,7 @@ $20000 constant door-floor
     room-id her-door-exit @ fiona-kind doors-id send hold-door
     ['] awaiting-door her-act ! ;
 : got-hold ( -- )   \ (the answer: hers) her animation, the door with it
-    her-door-anim @ play-own  -1 her-noclip !  ['] swinging-in her-act ! ;   \ (+0x2B: over the doorway's floor, Fiona_StateDoorWalk)
+    her-door-anim @ play-own  -1 her-noclip !  -1 her-apart !  ['] swinging-in her-act ! ;   \ (+0x2B: over the doorway's floor, Fiona_StateDoorWalk)
 
 \ a locked door. Quick: at her spot she tries it, and as the built-in script has it (D_003B2450:
 \ the try, 7 frames, then - not while Hewie is the one played - "locked from the other side",
@@ -71,7 +71,7 @@ $20000 constant door-floor
     anim@ her-door-anim @ = if  root-move  then ;
 : to-try ( -- )   \ (quick)
     walk-to-spot dup 0< if  drop door-over exit  then  if  exit  then
-    6 her-still !  0 her-rattle !  her-door-anim @ play-own  ['] quick-trying her-act ! ;
+    6 her-still !  0 her-rattle !  -1 her-apart !  her-door-anim @ play-own  ['] quick-trying her-act ! ;
 : to-try-slow ( -- )
     walk-to-spot dup 0< if  drop door-over exit  then  if  exit  then
     her-door-anim @ play-own  ['] try-over her-act ! ;

@@ -168,6 +168,12 @@ overlays, neck, feet, sounds, the frame). Checked by `tests/hewie/test_hewie.fs`
 Actions of the later phases fall back to the default (or to sniffing about). His steps in water ripple and
 splash (`wet-feet`, `hewie/fight.fs`). The story reads `his-near` / `his-sub` through his report (`story/kit.fs` hewie-near-now / hewie-act-now).
 
+A command reaches him only while no script has him: held, he doesn't hear it, and it is forgotten when
+he is let go (Hewie_Think never comes to Hewie_StateBlock; Character_EventReset). A place starts a
+fetch as her gesture begins (`fiona-started`), and the gesture's `command` comes some frames later:
+taken, it sent him scrambling about the spot she showed, the script waiting for his move for good and
+Fiona held (the marionette, #143).
+
 **H2 built** (`scripts/hewie/commands.fs`; Fiona's side `scripts/fiona/commands.fs`): her
 commands taken (Hewie_FionaCommand / CommandAction / ActOnCommand: stay, come, come back, go
 there, go for it, praise and scold from afar with his mood, her cry for help by his trust),

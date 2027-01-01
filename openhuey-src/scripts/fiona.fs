@@ -72,7 +72,8 @@ USING: engine vectors game-state facts actors messages common paths doors saves 
     her-mode @ own-mode =  her-doing @ free-doing = and  her-scripted @ 0= and  her-sub @ walk-sub run-sub 1+ within and ;
 : carry-on ( -- )
     -1 her-cmd !  0 her-busy-t !  0 her-move !  -1 her-move-done !  -1 her-door-exit !  her-path path-clear ;
-: arrive ( exit -- )  arrive-at  going-on? if  carry-on  else  fresh  then ;
+: arrive ( exit -- )  arrive-at  -1 her-apart !   \ (Fiona_PlaceOn: out of contact till she is clear of both)
+    going-on? if  carry-on  else  fresh  then ;
 ' put is put-her   ' fresh is fresh-her   \ (the run's companion places her too)
 
 \ ---- walking to a point (go-to: the console's, later the story's moves): her way over the nav
@@ -84,7 +85,8 @@ create goal /vec allot
     goal vec@  her-at goal vec-heading  walk-spot
     led-mode her-mode !  run-to-doing her-doing !  ['] going her-act ! ;
 
-\ ---- keeping out of the others (Fiona_KeepApart), while she is free: overlapping the stalker
+\ ---- keeping out of the others (Fiona_KeepApart), whatever she is doing - her kick and her shove
+\ too: she stops at whom she meets - but out of contact, or held by a script: overlapping the stalker
 \ she is pushed out to their radii apart - along his way when he is stepping at her (his step
 \ this frame 20 on, plus the way from him to her), else straight away from him; off the floor
 \ she isn't moved and is out of contact (+0x2A: no more pushing till she stands clear of
@@ -113,9 +115,26 @@ variable stalker-scripted   \ (a script or a scene has him - his +0xE0)
 : out-of-hewie ( -- )
     her-at her-tri @ dog-in-room blocked-floor push-out
     dup 0< if  drop  her-at her-was-at vec-copy  her-was-tri @  then  her-tri ! ;
+\ what she does out of contact (the states that set +0x2A each frame; it stays set till she moves
+\ on her own, clear of both - or a state ends it: landed, off a ladder, through a door, got up)
+create apart-acts
+    ' fiona.fear:fallen ,   ' fiona.fear:panic-fall ,                                   \ Fallen, PanicFall
+    ' fiona.hurt:thrown ,   ' fiona.hurt:door-thrown ,   ' fiona.hurt:after-throw ,     \ Thrown, HitByDoor, AfterThrow
+    ' fiona.seized:pulled-up ,   ' fiona.seized:led-walking ,   ' fiona.seized:led-by-hand ,   \ PulledFree, LedAway, LedHand
+    ' fiona.seized:carried ,   ' fiona.seized:at-his-hand ,                             \ LedSpot, HandSpot
+    ' fiona.seized:dragged ,   ' fiona.seized:dragged-off ,                             \ Dragged, DraggedOff
+    ' fiona.ladder:crawl-drop ,   ' fiona.ladder:on-ladder ,                            \ CrawlDrop, OnLadder
+    ' fiona.doors:swinging-in ,   ' fiona.doors:stepping-out ,                          \ DoorAnim, DoorStepOut
+    0 ,
+: act-listed? ( xt acts -- flag )   \ (acts: a list of them, 0 its end)
+    swap {: xt :}  begin  dup @ while  dup @ xt = if  drop true exit  then  cell+  repeat  drop false ;
+: apart-set ( -- )   \ (before her state runs)
+    her-act @ apart-acts act-listed? if  -1 her-apart !  then ;
 : keep-apart ( touched-hewie? -- )   \ (in the run, not out of Hewie)
-    her-mode @ own-mode <>  her-scripted @ or if  drop exit  then
-    her-apart @ or if  touching 0= if  0 her-apart !  then  exit  then   \ (clear of both: in contact again)
+    her-scripted @ if  drop exit  then  body-here
+    her-apart @ or if   \ (moving on her own again and clear of both: in contact)
+        her-mode @ own-mode =  touching 0= and if  0 her-apart !  then  exit
+    then
     stalker-in-room dup touching?  stalker-apart @ 0= and if  push-from exit  then  drop
     hewie-played? if  exit  then
     dog-in-room touching? if  out-of-hewie  then ;
@@ -137,8 +156,7 @@ create feet-off-acts   \ (the states that clear +0x1AD5BC)
     ' fiona.ladder:crawl-drop ,   ' fiona.ladder:crawl-fall ,   ' fiona.ladder:crawl-down ,   \ CrawlDrop, CrawlFall, CrawlDown
     ' fiona.ladder:crawl-up ,   ' fiona.ladder:ladder-off ,   ' fiona.ladder:on-ladder ,     \ CrawlPull, LadderOff, OnLadder
     0 ,
-: feet-off-act? ( xt -- flag )
-    {: xt :}  feet-off-acts  begin  dup @ while  dup @ xt = if  drop true exit  then  cell+  repeat  drop false ;
+: feet-off-act? ( xt -- flag )  feet-off-acts act-listed? ;
 : feet-set ( -- )   \ (before her state runs)
     her-act @ feet-off-act?  her-act @ ['] root-move = her-noclip @ and  or 0= her-feet ! ;
 : feet-way ( F: -- back front )   \ (by the group of her animation)
@@ -160,12 +178,13 @@ create feet-off-acts   \ (the states that clear +0x1AD5BC)
     feel-the-panic
     companion-frame
     her-mode @ own-mode = if  panic-controls  else  false  then  0= hands-off? 0= and if  control-command  then
+    her-st-cond @ down-cond =  stalker-in-room 0< 0= and if  -1 her-apart !  then   \ (he lies there: she steps over him)
     -1 her-cmd !
     \ (her point of interest before her state runs: the original's room scripts test it - phases 1 to 3 - ahead
     \ of Progress_CharsThink, so a kick that lands on a wall still shows its point that frame; told after, the
     \ wall's end had already changed her motion and the point was never seen - a wall's or a board's kick lost)
     tell-point
-    touching 1 =  feet-set  her-act @ execute  keep-apart
+    touching 1 =  feet-set  apart-set  her-act @ execute  keep-apart
     looks
     command-sounds  motion-sounds
     footsteps
@@ -189,7 +208,7 @@ create feet-off-acts   \ (the states that clear +0x1AD5BC)
     \ of Progress_CharsThink, so a kick that lands on a wall still shows its point that frame; told after, the
     \ wall's end had already changed her motion and the point was never seen - a wall's or a board's kick lost)
     tell-point
-    touching 1 =  feet-set  her-act @ execute  keep-apart
+    touching 1 =  feet-set  apart-set  her-act @ execute  keep-apart
     looks
     command-sounds  motion-sounds
     footsteps
@@ -326,7 +345,7 @@ behaviour free
   on aside ( on -- )   \ (the story's 0x21: +0x2D, the same byte her own states set - let go of, her idle clears it.
       \ Set only while a script has her - the original's runs in her action: free, nothing would clear it)
       dup her-scripted @ 0= and if  drop exit  then  0<> her-out-of-reach ! ;
-  on activate ( -- )  0 her-noclip !  0 her-out-of-reach !  idle ;   \ (the story's 0x15, Fiona_Activate: afresh, standing)
+  on activate ( -- )  0 her-noclip !  0 her-out-of-reach !  0 her-apart !  idle ;   \ (the story's 0x15, Fiona_Activate: afresh, standing)
   on costume ( n -- )  wear  show-her  weapon-shown ;
   on fiona-request ( kind x y z threat -- )   \ (a creature's, Progress_Noise: $D a spirit - she falls; 3 a red one
       {: kind x y z threat :}  x y z cells>xyz from-pt vec!   \ going - grabbed; $C homunculi - held down)

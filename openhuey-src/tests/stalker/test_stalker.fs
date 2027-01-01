@@ -457,6 +457,27 @@ settled  7e face-apart  [: 70 hp !  0 hits !  0 unshaken !  0 reeling ! ;] his  
 T{ [: hits @ ;] his -> 0 }T
 45 held-still
 T{ [: hits @ ;] his -> 1 }T
+testing her shove stops at him: 20 apart, him held still - she meets him, and is never nearer than their radii, nor past him
+: her-gap ( F: -- d )   \ (how far apart they stand)
+    s" fiona" actor-named body-pos dz f@ f- fswap fdrop  fswap dx f@ f-  fdup f* fswap fdup f* f+ fsqrt ;
+: radii ( F: -- d )  s" fiona" actor-named body-dims fdrop  game:debilitas body-dims fdrop f+ ;
+: this-side? ( -- flag )   \ (she still stands the way she came from: ahead of him)
+    s" fiona" actor-named body-pos dz f@ f- 340e deg>rad fcos f*  fswap fdrop  fswap dx f@ f- 340e deg>rad fsin f*  f+ f0> ;
+variable glided
+: shove-him ( n -- )   \ (n frames of it: a frame inside him or beyond him marked)
+    0 glided !  0 do  1 held-still  her-gap radii 0.05e f- f<  this-side? 0= or if  1 glided +!  then  loop ;
+settled  20e face-apart  [: 70 hp !  0 hits !  0 unshaken !  0 reeling ! ;] his  shove  60 shove-him
+T{ glided @  [: hits @ ;] his -> 0 5 }T
+testing ... and with him standing there by himself, the same
+: deep? ( -- flag )  game:debilitas s" fiona" actor-named -0.05e 0e bodies-touching? ;
+: overlaps ( n -- n' )   \ (of n frames, those she is inside him)
+    0 swap 0 do  1 run-frames  deep? if  1+  then  loop ;
+settled  12e face-apart  [: 70 hp !  0 hits !  1 unshaken !  0 reeling ! ;] his  shove
+T{ 40 overlaps  [: hits @ ;] his -> 0 5 }T
+testing ... thrown she is out of contact: not pushed out of him; on her feet again and clear, in contact
+T{ [: 0 her-apart !  ['] fiona.hurt:after-throw her-act !  thrown-mode her-mode ! ;] hers  1 run-frames  [: her-apart @ ;] hers -> -1 }T
+settled  face-off  true blind  20e face-apart  3 run-frames
+T{ [: her-apart @ ;] hers -> 0 }T
 testing stepping back: he may not take her till its mark, then he may
 settled  false blind  [: 0 her-recovery ! ;] hers  r1 debug:press  2 run-frames
 : dodging? ( -- flag )  [: her-out-of-reach @ 0<> ;] hers ;
