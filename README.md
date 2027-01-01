@@ -2,7 +2,7 @@
 # OpenHuey
 <img width="300" height="400" alt="h" src="https://github.com/user-attachments/assets/224650eb-86ee-4886-8f7a-74fb6e9bcf45" />
 
-Another kind of Hewie (Discord setup at https://discord.gg/7sMGvfBAE)
+Another kind of Hewie (Discord setup at https://discord.gg/EfFnE6zDbG)
 
 **Download:** [OpenHuey latest](https://github.com/ArnautDaniel/OpenHuey/releases/tag/openhuey-latest)
 (Linux and Windows, rebuilt on every merge) · [all releases](https://github.com/ArnautDaniel/OpenHuey/releases).
