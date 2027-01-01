@@ -15,7 +15,7 @@ USING: engine game-state actors messages common vectors facts items.names fiona.
 \ a move by (x, z) in the room from her triangle over the floor the mask lets her on, sliding
 \ along walls (Actor_Move: NavMesh_Walk); over her own floor
 : move-within ( mask -- ) ( F: x z -- )
-    her-at her-tri @ rot v-slide  dup 0< if  drop  else  her-tri !  then ;
+    her-at her-tri @ rot v-slide  dup 0< if  drop  else  her-tri !  then  body-here ;
 : move-by ( F: x z -- )  blocked-floor move-within ;
 \ Model_SlopeKeep: on a slope (motion flag 4) the part of a step kept, by her facing along the fall
 4 constant on-slope-flag

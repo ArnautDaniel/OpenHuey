@@ -62,7 +62,7 @@ USING: engine vectors game-state actors messages common keys facts flag-names ru
         her-at v.z sf@ her-drop-dz f@ f- her-at v.z sf!
         her-drop-dy f@ 0.5e f+ her-drop-dy f!  exit   \ (falling faster)
     then
-    her-at her-drop-at vec-copy  her-drop-tri @ dup 0< if  drop  else  her-tri !  then
+    0 her-apart !  her-at her-drop-at vec-copy  her-drop-tri @ dup 0< if  drop  else  her-tri !  then
     $D0 12 fiona-jolt   \ (landed)
     her-drop-far @ if  long-fall-cry voice  ['] crawl-fall  else  pull-free-cry voice  ['] crawl-up  then  her-act ! ;
 : frames-to-fall ( F: h -- ) ( -- n )   \ (0, 0.5, 1 ... a frame: how many frames to fall h)
@@ -86,7 +86,7 @@ USING: engine vectors game-state actors messages common keys facts flag-names ru
     anim@ off-ladder-top-anim = 1 0 ?  {: side :}
     her-ladder @ side off-offset nav-link-front                      ( tri ) ( F: x y z )
     dup 0< if  drop fdrop fdrop fdrop  else  her-tri !  her-at vec!  then
-    own-mode her-mode !  off-ladder ;
+    own-mode her-mode !  0 her-apart !  off-ladder ;
 
 \ ---- on it (Fiona_StateOnLadder): as each move comes round, the stick picks the next ----
 \ (the stick's down plus the pad's down less its up - as the original reads it, pushed up is
@@ -151,7 +151,7 @@ USING: engine vectors game-state actors messages common keys facts flag-names ru
 6 constant getting-on   7 constant on-rungs   \ (her sub on the ladder)
 : ladder-walk ( -- )
     walk-to-spot dup 0< if  drop off-ladder exit  then  if  exit  then
-    on-rungs her-sub !
+    on-rungs her-sub !  -1 her-apart !
     her-ladder-side @ if  on-ladder-top-anim  else  on-ladder-foot-anim  then  play-own  ['] on-ladder her-act ! ;
 : ladder-start ( -- )
     her-ladder @ her-ladder-side @  dup if  0e 6.7e  else  0e -7.1068e  then  nav-link-front   ( tri ) ( F: x y z )

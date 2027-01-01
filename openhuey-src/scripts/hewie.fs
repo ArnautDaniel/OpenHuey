@@ -167,7 +167,10 @@ behaviour hewie-own
   on fiona-struck-by ( who -- )  her-struck-by ! ;
   \ her commands (H2)
   on command ( code tri yaw x z -- )   \ (Hewie_StateBlock's 13)
-      along? 0= if  2drop 2drop drop exit  then
+      \ (a script has him: not heard - Hewie_Think never comes to it, and it's forgotten as he is let go
+      \ (Character_EventReset). Her gesture starts a fetch, its command comes frames later: taken, it
+      \ sent him scrambling about her spot, his script's move lost)
+      along? 0=  his-busy @ or if  2drop 2drop drop exit  then
       cells>xyz                                                ( code tri ) ( F: yaw x z )
       over go-there-cmd = if  showed  else  drop fdrop fdrop fdrop  then
       fiona-command drop  0 his-broke !  tell-doing ;

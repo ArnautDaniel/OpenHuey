@@ -81,8 +81,9 @@ quarter-turn-wk half-turn-wk or constant turning-on-way-wk   last-started-wk sto
     last-part-wk wk? if  her-wk-turn f@ turn-to-heading f0=  else  false  then         ( turned? )
     her-path her-at her-wk-step f@ path-ahead                                ( turned? i )
     ahead blocked-floor v-tri-in dup 0< if  2drop drop -1 exit  then
-    her-tri !  her-at ahead vec-copy  her-path path-i!                       ( turned? )
+    her-tri !  her-at ahead vec-copy  body-here  her-path path-i!            ( turned? )
     stalker-touching? if  drop -1 exit  then
+    hewie-touching? if  -1 her-apart !  then   \ (by him on her way: past him, not pushed out)
     last-part-wk wk? 0= if  drop 1 exit  then
     -1 her-wk-n +!
     settled? 0= if  drop 1 exit  then

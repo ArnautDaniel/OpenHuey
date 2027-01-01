@@ -9,10 +9,11 @@ USING: engine actors vectors messages fiona.state fiona.anims ;
 : her-sound ( id vol -- )  5 swap 0 her-pos sound-at ;   \ (Actor_PlaySound: her bank, from where she is)
 : noise-here ( loud -- )  room-id her-tri @ -1 fiona-noise acoustics-id send noise ;   \ (a noise of hers where she is, for the acoustics)
 \ the model and the body where she is
+: body-here ( -- )  room-id her-tri @ her-pos body-place ;   \ (her body where she is: the touches are by it, her place at once)
 : show-her ( -- )
     her-at v.x sf@ her act.x sf!  her-at v.y sf@ her act.y sf!  her-at v.z sf@ her act.z sf!
     her-yaw f@ her act.yaw sf!  1 her act.character l!   \ (not drawn while the world is frozen: Progress_DrawChars)
-    room-id her-tri @ her-pos body-place  her-yaw f@ body-turn ;
+    body-here  her-yaw f@ body-turn ;
 
 \ ---- her animations ----
 : anim@ ( -- id )  her-model @ motion@ ;

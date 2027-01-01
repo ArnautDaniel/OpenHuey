@@ -129,7 +129,7 @@ $8000018 constant door-hit-floor
     her-fall-turn @ 0= if
         her-yaw f@ her-fall-yaw f@ 20e deg>rad turn-toward f0= if  1 her-fall-turn !  then  her-yaw f!
     then ;
-: got-up ( -- )  ended? if  to-idle exit  then  blocked-floor 1 or root-move-within ;   \ (getting_up)
+: got-up ( -- )  0 her-apart !  ended? if  to-idle exit  then  blocked-floor 1 or root-move-within ;   \ (getting_up)
 : get-up ( anim -- )  play-cut  ['] got-up her-act ! ;
 : thrown-down? ( -- anim | 0 )   \ (the fall that came to its end: forwards, backwards, flung down; 0 none)
     ended? 0= if  0 exit  then
@@ -238,6 +238,8 @@ create door-pt /vec allot
     endcase  ?dup if  fiona-jolt  else  drop  then ;
 
 : knocked-or-thrown? ( r -- flag )  dup thrown-r = swap step-knock-r grabbed-r within or ;
+: out-of-contact-r? ( r -- flag )   \ (the reactions that take her out of contact: she isn't pushed out of the others)
+    dup off-ladder-r = over led-away-r = or  over thrown-r = or  over door-thrown-r = or  swap held-down-r = or ;
 : by-somebody? ( -- flag )  her-hit-who @ dup 0< if  drop false exit  then  hewie-id <> ;
 : room-to-throw? ( -- flag )   \ (Actor_TriFreeFor: not on a floor nothing stands on, nor at a door or a ladder)
     her-tri @ dup 0< 0= if  nav-flags doorway-or-step and if  false exit  then  else  drop  then
@@ -260,6 +262,7 @@ create door-pt /vec allot
     then
     dup door-thrown-r = over off-ladder-r = or if  fiona-struck danger-id send danger-signal  then   \ (Progress_SetCondBit 1: she's been struck)
     dup reaction-jolt
+    dup caught-r <> if  dup out-of-contact-r? her-apart !  then   \ (+0x2A; a hold leaves it as it was)
     dup grabbed-r = if  drop  0 her-out-of-reach !  fiona-occupied state-flag-set  grabbed  true exit  then
     dup held-down-r = if  drop  0 her-out-of-reach !  held-down  true exit  then
     case
@@ -267,7 +270,7 @@ create door-pt /vec allot
         caught-r of
             her-hit-how @ by-door = if   \ (the door's hold: thrown where there's room, else knocked down by him)
                 room-to-throw? if  -1 her-hit-who !  $D0 12 fiona-jolt  ['] thrown her-act !
-                else  fiona.slam:stalker-in-room her-hit-who !  $80 8 fiona-jolt  step-knock-r her-sub !  ['] knocked her-act !  then
+                else  fiona.slam:stalker-in-room her-hit-who !  $80 8 fiona-jolt  step-knock-r her-sub !  0 her-apart !  ['] knocked her-act !  then
             else  0 her-out-of-reach !  react-mode her-mode !  flinch-doing her-doing !  her-hit-how @ grip her-hit-how !  ['] flinching her-act !  then   \ (its rumble as she flinches)
         endof
         thrown-r of  ['] thrown her-act !  endof
