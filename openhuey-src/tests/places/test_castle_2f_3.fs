@@ -143,7 +143,10 @@ T{ window-area 44 at  said -> dog-night-msg }T
 
 testing the attack lesson: from the front garden, Hewie found in the wire - the tip, his attack, the stalker gone, Hewie saved
 hewie-found-in-wire story-flag-set
+game:hewie send part-from-fiona  2 run-frames   \ (as a story playthrough comes here: he isn't with her yet)
 castle-2f-3 $81 rooms send go-to-room  5 run-frames
+: cast? ( -- flag )  game:hewie enter  hewie.state:his-in-cast @  leave-actor  0<> ;
+T{ ' cast? 600 soon -> -1 }T   \ (the scene has his model: else he isn't where it shows him)
 T{ c2f-3-flag2 story-flag?  doing-busy? -> -1 -1 }T
 : tip? ( -- flag )  window-shown attack-tip-msg = ;
 ' tip? 900 soon drop  key: I true key-hold  game-tick  key: I false key-hold   \ (the stick up: attack - #78 locked here)

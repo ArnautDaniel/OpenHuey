@@ -271,6 +271,7 @@ own: stalker-gone             \ he has run out (the tutorial's end)
     0 ?do  attack-tip-msg show  fiona-cmd-now @ attack-gesture = if  unloop exit  then  yield  loop ;
 : attack-tutorial ( -- )
     fiona hold  traps-off state!  force-calm state!  fiona wait-move
+    hewie send join-fiona   \ (with her from here: the scenes find his model by this)
     trapped-movie scenes:unseen-movie trapped-cutscene load-scene
     ['] trapped-shots at-shots
     this-room @ 176 0 hewie-to  this-room @ 20 stalker-to  panic-eased
