@@ -105,4 +105,14 @@ testing panicking from the level: its first breath at once and the shake a step 
 0 game:panic send panic-level!  40 run-frames
 T{ 100 game:panic send panic-level!  game-tick  stage pulse grey -> 4 0 1 }T
 
+game:panic send panic-reset  3 run-frames
+testing her panic's start begun while the world is held (a scene just over: the story, waiting out her scream, hasn't let it go yet): the
+testing models go on once it is let go (#144: before 0.3.6 they stood still for good)
+: her-motion-runs? ( -- flag )   \ (her model's frame moving on)
+    [: her-model @ ;] her@ actor {: m :}  m act.frame sf@  3 run-frames  m act.frame sf@  f= 0= ;
+3 run-frames  T{ her-motion-runs? -> -1 }T
+world-held state-flag-set  0 game:panic send panic-level!  game-tick  100 game:panic send panic-level!  40 run-frames
+T{ panic-starting state-flag?  world-held state-flag-clear  3 run-frames  her-motion-runs? -> 0 -1 }T
+game:panic send panic-reset  2 run-frames
+
 test-summary

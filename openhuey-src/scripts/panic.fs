@@ -78,7 +78,7 @@ create breaths   \ (shaken .. calming down)
 : onset ( on -- )   \ (the world held still meanwhile - the characters, creatures, things, the camera; before 0.2.42
     \ only the story held, and the stalker's blows went on through her scream)
     dup if  panic-starting state-flag-set  1 still!
-    else  panic-starting state-flag-clear  panic-held state-flag? world-held state-flag? or 0= if  0 still!  then  then
+    else  panic-starting state-flag-clear  panic-held state-flag? 0= if  0 still!  then  then   \ (panic-held: the game over or the ending has frozen it)
     broadcast panic-onset ;
 : on-her-feet? ( -- flag )  her-mode @ dup 0= swap 3 = or ;
 : by-level ( -- )

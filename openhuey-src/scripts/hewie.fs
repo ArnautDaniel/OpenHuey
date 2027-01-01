@@ -20,6 +20,8 @@ create heel-at /vec allot
     her active? 0= if  -1 his-joining !  exit  then   \ (she isn't in yet: when she arrives)
     0 his-joining !
     1 him-model act.visible l!  heel  0 away!  fresh ;
+: into-game ( -- )   \ (into the game with her, and the scenes' Hewie from here)
+    fiona-id his-fiona !  room-id fiona-room !  join  1 his-model @ cast-as ;
 : part ( -- )
     body-off  0 him-model act.visible l!  model 0 dog-legs ;
 
@@ -69,7 +71,9 @@ behaviour hewie-own
       -1 his-heard-src !  0 hewie-noise acoustics-id send listen   \ (Character_Hearing: any noise but his own)
       #creatures 0 do  -1 i cells cr-ids + !  100 i cells cr-ages + !  loop  -1 his-meet ! ;   \ (no meeting asked)
   on game-loaded ( -- )  0 dress ;   \ (a game loaded: his files loaded afresh, DogModel's)
-  on join-fiona ( -- )  fiona-id his-fiona !  room-id fiona-room !  join  1 his-model @ cast-as ;
+  on join-fiona ( -- )  into-game ;
+  on come-into-scene ( -- )  along? if  1 model cast-as  else  into-game  then ;   \ (Cutscene_Cast: a scene's actor out of the game is activated;
+      \ placed in a room while out of it, he had a body but the scenes didn't know him)
   on part-from-fiona ( -- )  part  1 -1 cast-as ;
   on hewie-costume ( kind -- )  dress ;
   on partner-interrupted ( -- )  along? his-busy @ 0= and if  to-default  then ;   \ (Hewie_BackToIdle)
@@ -151,7 +155,7 @@ behaviour hewie-own
   on hewie-stay ( -- )  300 his-pet-time ! ;
   on noclip ( on -- )  0<> 1 and his-2b ! ;
   on aside ( on -- )  dup his-busy @ 0= and if  drop exit  then  0<> 1 and his-2d ! ;   \ (set only while a script has him: its end clears it)
-  on activate ( -- )  0 his-2b !  0 his-2d !  0 his-stay !  100 hp!  hewie-played? if  start-afresh  then ;   \ (+0xF3588 cleared too)   \ (the story's 0x15, Hewie_Activate: afresh, at full health - in the run, played: Hewie_StartScene)
+  on activate ( -- )  along? 0= if  into-game  then  0 his-2b !  0 his-2d !  0 his-stay !  100 hp!  hewie-played? if  start-afresh  then ;   \ (+0xF3588 cleared too)   \ (the story's 0x15, Hewie_Activate: afresh, at full health - in the run, played: Hewie_StartScene)
   on characters-still ( on -- )  his-held-still ! ;   \ (OpenHuey's: a reading on the dimmed screen)
   on tick ( -- )   \ (a scene having him - Character_Disable - his frame waits: the scene moves his model)
       along? his-held-still @ 0= and  flag-names:panic-starting facts:state-flag? 0= and if  model scene-has? dup his-in-cast !  if  tell-doing  else  frame  then  else  tell-doing  then

@@ -28,6 +28,7 @@ Declared in `scripts/messages.fs`.
 | Message | Stack | Direction | Meaning |
 |---|---|---|---|
 | `join-fiona` | `( -- )` | in (the story; the console) | He comes into the game at her heel. He is spawned with the game but has no body until then. |
+| `come-into-scene` | `( -- )` | in (scenes.fs) | A scene being made ready has him in its script: if he is out of the game he comes in for it (`Cutscene_Cast` activates its actors); `activate` brings him in too (`Hewie_Activate`). Before 0.3.6 neither did, and he was missing from the scenes after he is freed (#143). |
 | `part-from-fiona` | `( -- )` | in | He leaves the game (no body, not shown). |
 | `fiona-doing` | `( mode sub cond -- )` | in (Fiona's broadcast, each frame) | What she is doing: her move mode, its part, her condition (2 down). The panic hears it too. |
 | `danger` | `( level -- )` | in (broadcast) | His mode's behaviour (calm / wary / tense) and his lists follow it. |

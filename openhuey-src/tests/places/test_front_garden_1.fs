@@ -66,6 +66,20 @@ T{ first-lamp-part part?  [: first-glow effect @ 0<> ;] in-place -> -1 -1 }T
 T{ first-lamp-part part?  [: first-glow effect @ 0<> ;] in-place -> -1 -1 }T
 c2f-3-flag1 story-flag-clear
 
+testing Hewie fetching the marionette: his bark at the tree on the way never takes him from it (#129, #136, #140, #143: she was left held for good)
+got-broken-marionette story-flag-clear  hewie-freed story-flag-set  hewie-commandable state-flag-set
+game:hewie send join-fiona  room-afresh  0 -235e 0e -80e put
+: hewie-by-tree ( F: x y z -- )   \ (standing in the zone, at her command)
+    {: F: x y z :}  front-garden-1 x y z nav-tri 0 game:hewie send hewie-place  5 run-frames
+    x f>cell y f>cell z f>cell 0 game:hewie send place ;
+-245e 60e -100e hewie-by-tree
+: fetch-begins ( -- noticed? )   \ (sent up from where he stands, at her command, his look at the tree the same frame)
+    0 zone-noticed !  0 fetched !  ['] watches start drop  ['] brings-it start drop
+    -1 hewie-cmdable-now !  hewie-looks  zone-noticed @ ;
+: read-through ( n -- )  0 ?do  window-shown 0< 0= if  cross press  then  game-tick  loop ;
+T{ ' fetch-begins in-place  1800 read-through
+   got-broken-marionette story-flag?  [: fetched @  fiona held?  hewie held? ;] in-place -> -1 -1 -1 0 0 }T
+
 testing the crate: a blow breaks it (once)
 fg-1-breakable-broken story-flag-clear  room-afresh
 T{ -284e 61e -97e blow-at  [: the-crate breaks? ;] in-place  [: the-crate breaks? ;] in-place -> -1 0 }T
