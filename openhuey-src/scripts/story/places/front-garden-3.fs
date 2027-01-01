@@ -298,7 +298,7 @@ $200 constant opening-file   $205 constant freed-file   $8275 constant grate-fil
 \ ---- Hewie about the garden: what he looks at as he passes ----
 : zone-look ( F: x y z dy -- )  {: F: x y z dy :}  x  y dy f+  z  hewie-scent ;
 : wire-stops ( -- )   \ (shared $8A: to the wire's tree, alert, a long look, staying put)
-    hewie hold  hewie wait-move
+    hewie-had? if  exit  then  hewie hold  hewie wait-move
     hewie spot-move 0 0  244.4e 11e 82.19e 0e move  hewie wait-move
     hewie stance-anim start-anim  yield
     hewie look-point-move 0 0  244.4e 11e 82.19e 0e move  120 frames

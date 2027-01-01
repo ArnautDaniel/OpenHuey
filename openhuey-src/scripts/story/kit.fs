@@ -866,12 +866,17 @@ create spot-xts #activities cells allot
     xt 0=  may-take? 0= or if  false exit  then
     xt ['] spot-doing start dup 0< if  2drop false exit  then  cells spot-xts + !  true ;
 
+\ Hewie's own reactions (the rooms' shared $88 .. $93: plain actions) never take him from another doing: the
+\ original starts an action only on a character no script has (only its forced ones take him over)
+: hewie-had? ( -- flag )   \ (held by another activity than this one)
+    hewie held?  hewie person-of mine? 0= and ;
+
 \ Hewie finds something (the rooms' shared find, act $8B): he turns to it, barks, sits and looks to
 \ her - it sparkles - until she takes it, commands him or is chased, or 300 frames pass
 1 constant bark-mark   $5B constant found-bark   300 constant find-wait
 : hewie-finds ( found taken fx F: x y z -- )
     {: found taken fx F: x y z :}
-    hewie hold  hewie wait-move  hewie x z turn-to-xz  hewie wait-move
+    hewie-had? if  exit  then  hewie hold  hewie wait-move  hewie x z turn-to-xz  hewie wait-move
     hewie true hush  hewie bark-anim 10 start-blend  hewie bark-mark wait-mark
     hewie false hush  found-bark common-bank hewie sound-by  hewie true hush
     hewie wait-anim  hewie false hush
@@ -883,20 +888,20 @@ create spot-xts #activities cells allot
     loop
     hewie -1 look-at  yield  hewie keep  hewie send hewie-stay ;
 : hewie-barks-at ( F: x y z -- )   \ (the rooms' shared $88: turned to it, a bark, a moment, staying put)
-    {: F: x y z :}  hewie hold  hewie wait-move  hewie x z turn-to-xz
+    {: F: x y z :}  hewie-had? if  exit  then  hewie hold  hewie wait-move  hewie x z turn-to-xz
     hewie true hush  hewie bark-anim 10 start-blend  hewie bark-mark wait-mark
     hewie false hush  found-bark common-bank hewie sound-by  hewie true hush
     hewie wait-anim  hewie 10 idle  hewie false hush  10 frames  hewie keep  hewie send hewie-stay ;
 : hewie-stands-by ( F: x y z -- )   \ (the rooms' shared $8A: over to it, tense, his eyes on it a while, staying put)
-    {: F: x y z :}  hewie hold  hewie wait-move  hewie spot-move 0 0  x y z 0e  move  hewie wait-move
+    {: F: x y z :}  hewie-had? if  exit  then  hewie hold  hewie wait-move  hewie spot-move 0 0  x y z 0e  move  hewie wait-move
     hewie hewie.anims:stance-anim start-anim  yield  hewie look-point-move 0 0  x y z 0e  move
     120 frames  hewie -1 look-at  yield  hewie 10 idle  10 frames  hewie keep  hewie send hewie-stay ;
 : hewie-barks-tense ( F: x y z -- )   \ (the rooms' shared $92: turned to it, three tense barks, staying put)
-    {: F: x y z :}  hewie hold  hewie wait-move  hewie x z turn-to-xz
+    {: F: x y z :}  hewie-had? if  exit  then  hewie hold  hewie wait-move  hewie x z turn-to-xz
     hewie hewie.anims:bark-tense-anim 10 play-blend  hewie hewie.anims:bark-tense-anim 0 play-blend
     hewie hewie.anims:bark-tense-anim 0 play-blend  hewie 10 idle  10 frames  hewie keep  hewie send hewie-stay ;
 : hewie-sits-refusing ( F: x y z -- )   \ (the rooms' shared $93: turned to it, sitting down, his head turned away, staying put)
-    {: F: x y z :}  hewie hold  hewie wait-move  hewie x z turn-to-xz
+    {: F: x y z :}  hewie-had? if  exit  then  hewie hold  hewie wait-move  hewie x z turn-to-xz
     hewie hewie.anims:sit-down-anim 10 play-blend  hewie hewie.anims:refuse-anim 0 play-blend
     hewie hewie.anims:sit-anim 0 start-blend  10 frames  hewie keep  hewie send hewie-stay ;
 : notices? ( addr odds F: x y z r h -- flag )   \ (once a visit - addr its cell: Hewie well, at her command,
@@ -905,7 +910,7 @@ create spot-xts #activities cells allot
     hewie x y zz r h centred-in? 0= if  false exit  then
     -1 a !  odds chance? ;
 : hewie-sits-by ( F: x y z -- )   \ (the rooms' shared $89: turned to it, sitting a while, staying put)
-    {: F: x y z :}  hewie hold  hewie wait-move  hewie x z turn-to-xz
+    {: F: x y z :}  hewie-had? if  exit  then  hewie hold  hewie wait-move  hewie x z turn-to-xz
     hewie hewie.anims:sit-a-while-anim 10 play-blend  hewie 10 idle  10 frames  hewie keep  hewie send hewie-stay ;
 
 \ ---- the place, as an actor ----

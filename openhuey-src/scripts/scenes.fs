@@ -15,6 +15,7 @@ enum: movie-class  unseen-movie keyed-movie opaque-when-movie alpha-movie unseen
 1 constant movie-running   2 constant movie-ended   \ (movie-status)
 2 constant director-ready  4 constant director-ending  5 constant director-over   \ (cutscene-status)
 $B constant opaque-signal  8 constant page-signal   \ (the director's signals)
+1 constant hewie-kind   \ (his script id: the cast's)
 15 constant scene-fade   \ (frames: the fade in as it starts, out as it nears its end)
 
 enum: scene-step  no-scene readying ready running ending ;
@@ -118,7 +119,7 @@ behaviour scening
   on scene-load ( room movie class cutscene -- )   \ made ready: its movie open and paused, the director loaded
       {: room movie cls cut :}  sender asked-by !  cls class !  -1 shot-was !
       movie room room-string movie-open movie-up !  1 movie-pause  cls class>compo $10 $20 movie-compose
-      cut room room-string cutscene-load drop  -1 broadcast scene
+      cut room room-string cutscene-load drop  hewie-kind cutscene-wants? if  hewie-id send come-into-scene  then  -1 broadcast scene
       readying step ! ;
   on scene-run ( subtitles -- )  false run-from ;   \ played (or skipped)
   on scene-run-through ( subtitles -- )  true run-from ;   \ played through, its last frame left up

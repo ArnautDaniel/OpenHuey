@@ -268,6 +268,19 @@ static Actor *slot_actor(const Slot *s) {
     return s->in && s->actor >= 0 ? &gEngine.actors[s->actor] : NULL;
 }
 
+/* the scene's script moves the character with script id `kind` (and it isn't left alone) */
+int cutscene_wants(int kind) {
+    uint32_t actors = C.script != NULL ? script_actors() : 0;
+    int i;
+
+    for (i = 1; i < 26; i++) {
+        if ((actors & (1u << i)) && kMap[i] == kind && !C.alone[i]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* each actor in the script gets its character (Cutscene_Cast) */
 static void cast(void) {
     uint32_t actors = script_actors();

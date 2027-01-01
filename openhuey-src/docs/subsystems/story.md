@@ -256,6 +256,9 @@ words, a marionette) before the shared ones. A doing whose character another doi
 as the original's action replaced. What she commanded Hewie this frame (`started-now`) and a
 creature's request of her (`request-now`) are gone by the time the doings run: the frame's words
 read them (and tell a doing, as castle-1f-2's gap and front-garden-3's box do).
+Hewie's own shared reactions ($88 .. $93: a bark, a find, sitting by) never take him from another doing
+(`hewie-had?`): the original's plain actions start only on a character no script has. Before 0.3.6 his bark
+at the tree could take him from fetching the marionette, and she was held for good (#129, #136).
 
 Places, each with its test in `tests/places/`:
 - castle-2f-1, the music room ($A): the third moon dial (turned by the stick; all three right, the

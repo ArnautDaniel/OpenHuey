@@ -262,6 +262,7 @@ message story-things-off ( -- )             \ (things) the story's kinds 9 and 1
 message keri-fell ( k -- )                   \ broadcast by the things: a kind-9 thing fell through, its "keri<k>" free again
 message thing-taken ( thing -- )               \ (things) Hewie picked it up: gone
 message join-fiona ( -- )                    \ he comes into the game at her heel (the story; the console)
+message come-into-scene ( -- )               \ (to Hewie) a scene being made ready has him in it: in the game for it, if he isn't (Cutscene_Cast)
 message part-from-fiona ( -- )               \ he leaves the game
 message hewie-doing ( here action mode sub cond mood group commandable near reachable breakable way trust -- )
                                              \ broadcast each frame: here 0 out of the game, 1 in another room, 2

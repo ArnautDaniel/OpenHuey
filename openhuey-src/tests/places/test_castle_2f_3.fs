@@ -142,9 +142,11 @@ T{ bed-area 180 at  said -> cant-sleep-msg }T
 T{ window-area 44 at  said -> dog-night-msg }T
 
 testing the attack lesson: from the front garden, Hewie found in the wire - the tip, his attack, the stalker gone, Hewie saved
-hewie-found-in-wire story-flag-set
+hewie-found-in-wire story-flag-set  game:hewie send part-from-fiona  2 run-frames   \ (freed, he was sent off: front-garden-3's)
 castle-2f-3 $81 rooms send go-to-room  5 run-frames
 T{ c2f-3-flag2 story-flag?  doing-busy? -> -1 -1 }T
+: cast? ( -- flag )  game:hewie enter  hewie.state:his-in-cast @  leave-actor  0<> ;
+T{ ' cast? 600 soon -> -1 }T   \ (in the scene, though out of the game as it was made ready: #143, #146)
 : tip? ( -- flag )  window-shown attack-tip-msg = ;
 ' tip? 900 soon drop  key: I true key-hold  game-tick  key: I false key-hold   \ (the stick up: attack - #78 locked here)
 T{ [: tip? 0= ;] 60 soon -> -1 }T   \ (her gesture read though the lesson has her: the tip gone at once, not when its 240 frames are up)

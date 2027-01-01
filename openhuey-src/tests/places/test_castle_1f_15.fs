@@ -74,7 +74,7 @@ c1f-15-medallion-found story-flag-clear  c1f-15-medallion story-flag-clear
 hewie-freed story-flag-set  hewie-commandable state-flag-set  room-afresh  34.3e 0e -9e hewie-here
 [: ['] camomile-sniffed start drop ;] in-place
 T{ [: c1f-15-camomile-found story-flag? ;] 600 soon  [: camomile-fx effect @ 0<> ;] in-place -> -1 -1 }T
-200 run-frames  [: ['] medallion-sniffed start drop ;] in-place
+320 run-frames  [: ['] medallion-sniffed start drop ;] in-place
 T{ [: c1f-15-medallion-found story-flag? ;] 600 soon  [: medallion-fx effect @ 0<> ;] in-place -> -1 -1 }T
 200 run-frames  room-afresh  -88e 50e -94.617e hewie-here   \ (afresh: at her command again)
 T{ [: [: hewie-noticed @ ;] in-place ;] 60 soon -> -1 }T

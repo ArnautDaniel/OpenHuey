@@ -97,6 +97,9 @@ the room, the effects) - Fiona's, Hewie's, the stalker's, the cast's frames wait
 the things and the items' counters, and the camera's update (its track goes on). Never left on:
 the panic lets it go as soon as its start isn't running (a scene taking the camera, held, reset,
 loaded). Before 0.2.42 only the story held, and a stalker's blows went on through her scream.
+At its end the models go on even if the world is held just then (a scene just over: the story, waiting
+out her scream, lets it go after); only the game over and the ending keep them still (`panic-held`).
+Before 0.3.6 they stayed frozen for good there (#144).
 
 Also built: the story's commands (`panic-level` and the rooms' frights), the charms (the earrings
 and chokers: `earrings`, `fiona/moving.fs`), the camera's shake (`jolting`), and with each breath
