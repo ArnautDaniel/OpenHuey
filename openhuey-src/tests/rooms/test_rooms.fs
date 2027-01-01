@@ -58,6 +58,14 @@ create fog-bytes 32 allot
 T{ $18 early?  $3 early?  $4 early? -> 0 -1 -1 }T
 T{ $1D fog-bytes look@  fog-bytes 16 + l@ -> 26 2 }T      \ ($4's fog: the next section's first word)
 T{ $1D fog-bytes 16 look-set  room-look look.fog-early l@ -> 0 }T   \ (16 given: the rest 0)
+testing a pulsing screen blend (mode 2, ScreenBlend_Update): red and alpha up together, $10 a tick
+create blend-bytes 0 ,  2 blend-bytes 4 + c!   \ (a colour, the mode)
+: pulses ( n -- )  0 ?do  game-tick  loop ;
+: blend@ ( i -- x1000 )  4 * room-look look.bloom-color + sf@ 1000e f* f>s ;   \ (r g b of $80, the alpha of $100)
+T{ $1E blend-bytes 5 look-set  0 blend@ 3 blend@ -> 1000 500 }T
+T{ 1 pulses  0 blend@ 3 blend@ -> 1125 562 }T
+T{ 3 pulses  0 blend@ 3 blend@ -> 1500 750 }T          \ ($C0: the top)
+T{ 1 pulses  0 blend@ 3 blend@ -> 1375 687 }T   $1E 0 0 look-set
 
 testing no lights section: no lights, the ambient 128 (Lights_Reset); off the nav mesh, light 0 alone
 T{ $D room  room-ambient f>s f>s f>s  0e 0e 0e lights-at -> 128 128 128 -1 -1 -1 }T

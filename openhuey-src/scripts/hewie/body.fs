@@ -64,6 +64,12 @@ enum: dog-costume  own-coat shepherd-coat third-coat ;
     his-room room-id <> if  drop true exit  then
     body-tri 0< 0= ;
 : her-with? ( -- flag )  her with? ;
+: stands-here? ( id -- flag )   \ (in the game, in his room and on its floor - down or not)
+    dup active? 0= if  drop false exit  then
+    dup body-room his-room = swap body-tri 0< 0= and ;
+\ Actor_CanWalkBetween from him with no mask: straight to it on the floor - no wall, nor blocked
+\ floor, between them
+: clear-way? ( id -- flag )  {: id :}  his-tri his-at id body-tri id body-at 0 can-walk-between? ;
 : fiona-at ( -- v )  her body-at ;
 : her-dist ( F: -- d )  his-at fiona-at vec-dist ;
 : heading-to ( v -- ) ( F: -- yaw )  self swap body-heading-to ;   \ from him (his heading when right above)

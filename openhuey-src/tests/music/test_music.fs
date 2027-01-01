@@ -20,6 +20,8 @@ free-play  front-garden-2 room!  20 run-frames
 testing calm: the calm parts full, the panic and the chase silent
 force-calm danger!  20 run-frames
 T{ vols -> 0 255 255 0 }T
+testing a track played once to its end is forgotten (BgmCtl_Update: Bgm_IsPlaying): wanted again it starts again
+T{ [: bgm-cur @  bgm-req @  music-stop  $37 bgm-cur !  $37 bgm-req !  bgm-tick  bgm-cur @ no-track =  bgm-req @ no-track =  2swap bgm-req !  bgm-cur ! ;] mus -> -1 -1 }T
 testing followed: the calm parts fade out over 90 frames
 force-followed danger!  5 run-frames
 T{ state -> sm-fading }T
@@ -43,7 +45,9 @@ T{ [: 9 64 bend-now  9 90 127 bend-to  9 bend by f@ 1000e f* f>s
 testing the scripts' op 1 (the stage's channels by the story's flags) and op 3 (loaded at once)
 1 0 0 game:music send music-op  3 0 0 game:music send music-op  2 run-frames
 T{ state -> sm-chase-seen }T
+testing ... gone off stage but still loaded: the last step, not silent (MusicDir_ChaseStep: gCharSlot2)
 debug:debilitas-out  stalkers-blind state-flag-clear  5 run-frames
+T{ [: chase-step step-volume @ ;] mus -> 105 }T
 testing the panic's stage 4: the panic alone, at once
 4 stage!  5 run-frames
 T{ state vols -> sm-panicking 255 0 0 0 }T

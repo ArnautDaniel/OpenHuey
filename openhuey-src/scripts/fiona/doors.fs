@@ -44,9 +44,12 @@ $20000 constant door-floor
     ['] stepping-out her-act ! ;
 \ waiting for the door's answer (door-held / door-refused: fiona.fs)
 : awaiting-door ( -- ) ;
-\ walking to her spot; there, she takes hold of it (if it is still as it was)
+\ walking to her spot; there, she takes hold of it (if it is still as it was, and the stalker not in its way)
+: stalker-in-its-way? ( -- flag )   \ (Fiona_StateDoorWalk: his bit 8 at her exit - on the door's passage)
+    stalker-in-room dup 0< if  drop false exit  then  her-door-exit @ in-way? ;
 : to-the-door ( -- )
     walk-to-spot dup 0< if  drop door-over exit  then  if  exit  then
+    stalker-in-its-way? if  door-over exit  then
     her-door-exit @ exit-door door-open?  her-door-opens @ = if  door-over exit  then
     room-id her-door-exit @ fiona-kind doors-id send hold-door
     ['] awaiting-door her-act ! ;

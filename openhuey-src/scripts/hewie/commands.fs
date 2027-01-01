@@ -89,8 +89,6 @@ create reactions  300 , 1 ,  300 , 1 ,  300 , 1 ,  750 , 1 ,  150 , 1 ,  1500 , 
         >r false r>
     endcase ;
 
-\ (Actor_CanWalkBetween with no mask: straight from him to her on the floor)
-: can-get-to-her? ( -- flag )  his-tri his-at fiona-at 0 v-walk  her body-tri = ;
 \ Hewie_FionaCommand: her command; true if he acts on it
 : fiona-command ( code -- flag )
     dup his-heard !  his-cmd-was !
@@ -100,7 +98,7 @@ create reactions  300 , 1 ,  300 , 1 ,  300 , 1 ,  750 , 1 ,  150 , 1 ,  1500 , 
     his-busy @ 0= his-broke @ 1 = and if  false exit  then
     his-action @ whine-act = his-cmd-was @ help-cmd <> and if  obeys  then
     his-cmd-was @ dup scold-near-cmd <> swap scold-cmd <> and if  0 his-praise-b !  0 his-praise-a !  then
-    his-cmd-was @ go-there-cmd = his-waiting @ 0= and  his-broke @ 1 <> and  his-danger @ calm = and  ball 0< and  can-get-to-her? and if
+    his-cmd-was @ go-there-cmd = his-waiting @ 0= and  his-broke @ 1 <> and  his-danger @ calm = and  ball 0< and  her clear-way? and if
         nearest-ball dup his-follows !  0< 0= if  heard-her-act fetch-act want  true exit  then   \ (fetch: the ball nearest her)
     then
     his-cmd-was @ praise-cmd = if

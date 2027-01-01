@@ -223,7 +223,7 @@ create ex-at /vec allot
     his-room room-id <> if  false exit  then
     his-action @ dup choose-act = over to-her-room-act story-anim-act within or  over knocked-down-act = or  swap hidden-act = or
     0= if  false exit  then
-    0 his-alert !  -1 his-yelp-anim !
+    0 his-alert !
     his-room his-door @ 0 exit-way his-way !   \ (the half by the exit he came through)
     his-action @ case
         wait-a-while-act of  true to own-anim  -150 his-wait +!  his-wait @ 0> if   \ (as he was: sitting, lying)

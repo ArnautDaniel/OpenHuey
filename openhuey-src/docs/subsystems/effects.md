@@ -222,3 +222,10 @@ object and not in a shot; the bloom mask by its alpha (the GS writes the frame's
 bursts' puffs gone under the floor beneath them, their rings turned by the camera then laid on
 the floor; the welling's fade-in mark. Matched: every other class number for number (the RNG is
 ours, so the draws differ).
+
+**Read again, 2027-01**: each class's numbers compared with effects.c's by a script, what differed
+read by hand. Put right: a stone going off shows ThingPuff (`stone-puffs`: ThingBurst's 16 puffs
+alone, a darker brown and up to twice the size - it was a grey dust burst); ThingBurst's and ThingPuff's puffs over
+a hole aren't cut off at its floor; the screen blend's mode 2 pulses its red with its alpha (no
+room of the game uses it). Not built: DustMoteSource / DustMote (the scripts' 0xD9), which no script
+of the game runs. Lorenzo's marker glow stays a sprite (above), not the original's counted spheres.

@@ -60,6 +60,9 @@ T{ [: 5 her-stage !  0 reeling !  0 raging !  -1 in-attack !  -1 held-door !  -1
 [: 5 her-stage !  0 reeling !  0 raging !  0 in-attack !  riccardo-frame ;] his
 T{ [: raging @  4 her-stage !  riccardo-frame  raging @ ;] his -> -1 0 }T
 
+testing his chase begun afresh, no attack of before holds it (Riccardo_Chase's rules, not the attack's)
+T{ [: -1 in-attack !  ric-begin  in-attack @ ;] his -> 0 }T
+
 testing the story's kind 4 is him
 T{ 4 story.base:stalker-actor  ric = -> -1 }T
 ric send stalker-out  3 run-frames
@@ -71,6 +74,9 @@ T{ k37 enter  kit @ kind37-kit =  own-chase @ ' ric-begin =  come-reach f>s  hp 
 testing ... struck to 100 alerted (hurt): its alert tables and waits; calmer below
 T{ k37 enter  120 hits !  0 cond !  kind37-frame  cond @  alt-tables @  0 wait#  leave-actor -> 1 -1 150 }T
 T{ k37 enter  0 hits !  kind37-frame  cond @  alt-tables @  0 wait#  leave-actor -> 0 0 60 }T
+testing ... his roar is due only as the damage alerts him; a stumble of a blow (hurt already) brings none (Kind37_Update: +0x16F5)
+T{ k37 enter  120 hits !  0 cond !  0 growl-after !  kind37-frame  growl-after @ 0<>  hurt-t @  kind37-frame  growl-after @  leave-actor -> -1 600 0 }T
+T{ k37 enter  20 hits !  1 cond !  900 hurt-t !  -1 growl-after !  kind37-frame  growl-after @  hurt-t @  cond @  0 hits !  kind37-frame  leave-actor -> 0 0 0 }T
 T{ 37 story.base:stalker-actor  k37 = -> -1 }T
 testing ... its tint (Kind37_Update): a turn of what it does no matter; struck, whole while its hold runs (150 frames),
 testing ... then pulsing in and out (Kind37_BehaviourEnded: the step a blow, a fall set)

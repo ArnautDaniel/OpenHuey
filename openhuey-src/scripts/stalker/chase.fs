@@ -166,8 +166,13 @@ create family-acts  ' wander-about , ' turn-at-her , ' lunge , ' grab-dog ,
 : own-act ( arg act -- )
     nip own-act-1 -  own-acts @ ?dup 0= if  family-acts  then  swap cells + @ execute ;
 : own? ( act -- flag )  own-act-1 own-act-1 $10 + within ;
+\ her floor free for him to take her on (Actor_TriFreeFor: not where nothing may stand)
+: her-floor-free? ( -- flag )
+    fiona body-tri dup 0< if  drop false exit  then  nav-flags doorway-or-step and 0= ;
+: takes-her? ( act -- flag )  dup take-by-hand-act =  swap take-walking-act = or ;
 : do-row ( act arg -- )
     over own? if  swap own-act exit  then
+    over takes-her? if  her-floor-free? 0= if  2drop pick-attack exit  then  then
     swap case
         watch-act of  drop  endof                                    \ (nothing new)
         combo-act of  combo-start  endof
@@ -177,8 +182,14 @@ create family-acts  ' wander-about , ' turn-at-her , ' lunge , ' grab-dog ,
         take-by-hand-act of  drop by-the-hand take-her  endof   take-walking-act of  drop walked-off take-her  endof
         >r drop stand-watch r>
     endcase ;
-: choose ( situation -- )   \ (Pursuer_PickFromTable: then Pursuer_Behaviour288 - his BehaviourAttack - has him)
-    hard-mode? table row  dup r.act @ swap r.arg @ do-row  -1 in-attack ! ;
+\ (Pursuer_PickFromTable: most rows begin his attack - Pursuer_Behaviour288, his BehaviourAttack has him till it
+\ is over; nothing new, his second and third taunts and the way round leave him in what he was at: his chase, or
+\ the attack already under way)
+: begins-attack? ( act -- flag )
+    dup watch-act =  over taunt-2-act = or  over taunt-3-act = or  swap round-act = or 0= ;
+: rolled-row ( situation -- act arg )  hard-mode? table row  dup r.act @ swap r.arg @ ;
+: take-up ( act arg -- )  over begins-attack? {: begins :}  do-row  begins if  -1 in-attack !  then ;
+: choose ( situation -- )  rolled-row take-up ;
 defer look-about-her ( -- )   ' noop is look-about-her   \ (his look round: stalker/grab.fs)
 \ Pursuer_PickAttack: by the panic's stage
 :noname ( -- )  her-stage @ panicking >= if  attack-panic  else  attack-calm  then  choose ; is pick-attack
@@ -335,5 +346,9 @@ defer gave-up? ( -- flag )   ' false is gave-up?
     then ;
 ' chase-now is chase-begin
 :noname ( -- flag )  step @ ['] chase-run = ; is chasing?
-:noname ( -- )   \ (lost sight of her - not in the middle of a combo)
-    chase-act @ combo-act = combo @ 0< 0= and if  exit  then  chase-start ; is lost-her
+\ he may turn from what he is doing (PURSUER_STEP_NEXT): not from a combo, nor what he picked from his tables (his
+\ charge, a taunt: Pursuer_BehaviourAttack sees to its end whether he sees her or not), nor a turn or his third taunt
+: may-break-off? ( -- flag )
+    chase-act @ dup turn-act =  over taunt-3-act = or  swap combo-act = combo @ 0< 0= and or
+    step-done @ 0= and  in-attack @ or 0= ;
+:noname ( -- )  may-break-off? if  chase-start  then ; is lost-her   \ (lost sight of her)

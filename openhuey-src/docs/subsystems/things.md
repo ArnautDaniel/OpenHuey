@@ -74,6 +74,8 @@ Rolling (Ball_StateRolling): slowed by 0.03 times the slope's flatness (most on 
 pushed down it by the slope's sine (NavTri_Slope).
 
 
+The stone goes off in its own burst: 16 brown puffs rising (ThingPuff, `stone-puffs`), in her room only.
+
 Read again 2026-11 (0.2.42): the stone went off only in her room; the story's clear and the cap
 lost a lying ball; the cap freed the oldest silently; held frames lost a ball through a hole; the
 doll was taken by any searching Debilitas within 10, seen or not; a thing came down off a wall by

@@ -71,6 +71,10 @@ T{ $AF story-flag-set  left-down  $AF progress pr.story bit-clear -> 1 }T
 [: room-id s" fiona" actor-named body-tri dup tri-center body-place ;] his!
 [: 100 hp!  well-cond cond!  0 his-hide !  0 0 set-action ;] his!  10 run-frames
 
+testing coming in where the story's yelp has him ($77 off screen): its animation still, then the yelp itself ($76)
+T{ [: lie-low-anim his-yelp-anim !  hidden-act his-action !  1 his-away !  arrive  his-action @  his-yelp-anim @ lie-low-anim =  anim@ lie-low-anim = ;] his@ -> -1 $76 -1 -1 }T
+[: 0 his-yelp !  0 0 set-action ;] his!  10 run-frames
+
 testing off screen, a noise from another room (Hewie_HiddenFrame, on-noise): he makes for it ($33) by chance
 front-garden-3 room!  2 run-frames   \ (she goes on: he is left in front-garden-2)
 : noise-there ( -- )  $80 front-garden-3 -1 -1 fiona-noise game:acoustics send noise ;
@@ -89,6 +93,28 @@ T{ [: -1 his-target !  target-tri 0< 0= ;] his@ -> -1 }T
 debug:debilitas-out  5 run-frames
 T{ [: [: his-alert @ ;] his@ no-alert = ;] 10 soon -> -1 }T
 false blind
+testing the stalker in his room (Hewie_Alert 1): ahead of him he sees him - not with a wall between them
+create there /vec allot
+: walled? ( tri -- flag )   \ (a floor within 150 of him he can't walk straight to)
+    {: tri :}  tri tri-center there vec!
+    there his-at vec-dist 150e f<  his-tri his-at tri there 0 can-walk-between? 0= and  tri nav-flags his-tri nav-flags = and ;
+: walled-tri ( -- tri | -1 )  [: nav-tris 0 do  i walled? if  i unloop exit  then  loop  -1 ;] his@ ;
+: open-tri ( -- tri )  [: his-tri ;] his@ ;
+: seen-from ( tri -- alert )   \ (the stalker put there, Hewie turned to him)
+    debug:debilitas-tri  3 run-frames
+    [: -1 his-heard-src !  0 his-alert !  0e his-head-yaw f!  pursuer body-at heading-to his-yaw!  alert  his-alert @ ;] his@ ;
+true blind
+walled-tri value behind-wall
+T{ behind-wall 0< -> 0 }T
+T{ open-tri seen-from  behind-wall seen-from -> sight-alert no-alert }T
+
+testing while a scene plays (Hewie_StandingFrame): he steps off from whoever stands right by him - the stalker too
+open-tri debug:debilitas-tri  3 run-frames
+T{ [: free-mode his-mode !  well-cond cond!  stay-act 0 set-action  crowder 0<
+      pursuer body-at vec@ his-place  standing-frame  his-action @  his-target @ pursuer = ;] his@ -> -1 $82 -1 }T
+debug:debilitas-out  5 run-frames
+false blind
+
 testing she leaves by an exit: nearer its door than she is (Hewie_Vt34's Actor_NearerRoom - then through it with her, $88)
 T{ [: 0 1 exit-spot drop his-place  0 nearer-door? ;] his@ -> -1 }T
 T{ [: fiona-at vec@ his-place  0 nearer-door? ;] his@ -> 0 }T

@@ -108,7 +108,8 @@ runs down, then he searches the room (mode 2, 600 frames' clock, 2..5 stops); hi
 he waits about (mode 3, 900 frames), then searches again. Heading for her room (1) he searches
 it once in; held off (4) he keeps to it, going home, in her room or out of sight, till the
 summoner takes him - no clock ends it; only no way home (even with the doors that let him down
-forgotten: Debilitas_CarryOn) sends him after her again. Down (+0xC4 2) he is waiting about (3). She following him into his room held off, he goes on out by his way home - not a search. No lead moves him either - what he hears, Hewie seen: nothing in Pursuer_ModesSearching's mode 4 follows one - so he isn't back after her, his health as it was, before the summoner has taken him.
+forgotten: Debilitas_CarryOn) sends him after her again. Down (+0xC4 2) he is waiting about (3). She following him into his room held off, he goes on out by his way home - not a search. No lead moves him either - what he hears, Hewie seen: nothing in Pursuer_ModesSearching's mode 4 follows one - so he isn't back after her, his health as it was, before the summoner has taken him. Heading for her out of sight (1) with the summoner's countdown run out
+(`summoner-cooldown-is` 0; not in the run) he gives her up and waits about, so the summoner can take him.
 Brought in by the summoner his health is full (a stalk afresh); till then a beating stays with
 him. Coming into the game
 he waits about (3) and walks to one stop at random first. *Simplified so far*: the original's
@@ -546,7 +547,7 @@ Pursuer's chase with his kit (his moves by the hard setting: a kit each). From t
 stage his "rage" (mode 2: his rage tables, his reach 18, for Hewie 12); else reach 70 (hard 40),
 for Hewie 60 (30) - his attacks from afar. His own actions: `$1000` sinking ($1303) to come up 10
 short of her ($1305; nearer than 30, his move 1, or with no way to her a look about), `$1001`
-sinking ($1304) to come up by her (5 short) in his sweep ($E02: at its key she and Hewie within
+sinking ($1304) to come up by her in his sweep ($E02, 5 short if she hasn't moved from there as he rises: at its key she and Hewie within
 its reach, over his floor, are struck once each - a stumble by its chance), `$1002` his reach
 from afar ($E01: aimed where she is at its 12th frame; at its key whoever is within its reach
 of there). Under the floor 15 frames, unseen. **Kind 39** (lorenzo.c Kind39_*): the same class
@@ -792,3 +793,20 @@ Lorenzo's class read (0.3.3): his setup, tables (the kit's [hard] sets), turn ra
 / StepPath / StepToward, the footsteps' pace; common.fs `slope-keep-of`): on a slope motion facing down the fall only
 ny^2 of the step; the figures' too. Pursuer_GroundGained takes the raw step (`raw-stride`). Lorenzo's chair keeps all
 of it: LorenzoModel_SlopeKeep asks its axles (+0xCB0 / +0xCB4), which no code of his sets - fresh memory, 0.
+
+### Fourth sweep, 2027-01
+
+Against pursuer.c, riccardo.c and lorenzo.c:
+- **Her trail given up** (Pursuer_ModesSearching, mode 1): out of sight, the summoner's countdown over, he
+  waits about and is taken 3 s later. Before he headed for her for ever, and was hardly ever taken out.
+- **What begins an attack** (`begins-attack?`): a row of his tables does, but for nothing new (`watch-act`), his
+  second and third taunts and the way round - those leave him in his chase, or in the attack under way.
+- **Losing sight of her** (`may-break-off?`) cuts short neither what he picked from his tables, nor a turn
+  or his third taunt under way. His chase begun afresh, or up from a blow, no attack is left over.
+- **Taking her** where her floor isn't free: he picks again at once.
+- **Striking back** with nothing new from the table: he goes on with his flinch.
+- **The fall forward** only from free floor (`floor-free?`: no step, doorway or door's area).
+- **Kind 37**: his roar is due only as the damage (100) alerts him; a stumble of his is over the next
+  frame below it, with no roar.
+- **Lorenzo2 / kind 39**: up in the sweep 5 short of her only if she is still there; kind 39's sweep too only
+  while she may be gone for.

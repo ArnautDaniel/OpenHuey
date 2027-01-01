@@ -46,6 +46,14 @@ testing a stone in another room: armed, it goes off there all the same (Thing08_
 8 front-garden-3 0 0e 0e 0e 0e 0e 0e thing-new constant stone
 449 stone thing-age!  3 run-frames
 T{ stone thing-used? -> 0 }T
+testing ... in her room, it goes in its own burst (ThingPuff): brown puffs rising, no pieces - ended by themselves
+: part-rgb ( p i -- r g b )  particles-part fdrop fdrop fdrop drop ;
+: part-alpha ( p i -- a )  particles-part fdrop fdrop fdrop nip nip nip ;
+8 lay 449 swap thing-age!  2 run-frames
+particles-last constant stone-burst
+T{ stone-burst 16 part-rgb -> $48 $30 $10 }T
+T{ stone-burst 0 part-alpha  stone-burst 16 part-alpha 0> -> 0 -1 }T
+T{ 200 run-frames  stone-burst 16 part-alpha -> 0 }T
 
 testing a powder (antimony, aimed): it bursts on what it hits, and is gone
 -1 equip  $91 2 have  $91 equip  20 run-frames

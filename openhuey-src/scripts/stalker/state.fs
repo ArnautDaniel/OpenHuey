@@ -122,7 +122,8 @@ state: stalker-state
   cell field taunt-gesture      \ +0x104: his taunt's row of his gesture table (Pursuer_PickFromTable $17..$19)
   \ for the summoner (summoner.fs): his time away's base (+0x16E0, frames), his cooldown (+0x16E4,
   \ seconds: vtable +0x2D4), the rooms he keeps to (vtable +0x314: two, -1 none)
-  cell field away-base  cell field cool-secs  cell field own-a  cell field own-b
+  cell field away-base  cell field cool-secs  cell field cool-left   \ (cool-left: the summoner's countdown in seconds as it tells, -1 not yet)
+  cell field own-a  cell field own-b
   \ his own rooms' spots (the +0x314 list's triangles: where he rests in them); his footsteps
   \ heard through the walls (+0x1530 how far closed in since the last, +0x1534 / +0x1538 his
   \ way left now and before, +0x16A4 his foot)

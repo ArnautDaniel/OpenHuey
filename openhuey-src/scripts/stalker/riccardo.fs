@@ -72,7 +72,7 @@ defer ric-begin ( -- )
 \ his behaviour (Riccardo_ChaseDecision / StateBehaviour): the Pursuer's while her panic calms down
 :noname ( -- )
     calming? if  pursue-now exit  then
-    no-search search-phase !  ['] ric-run step!  0 chase-t !  0 hold-off !  -1 combo !
+    no-search search-phase !  ['] ric-run step!  0 chase-t !  0 hold-off !  -1 combo !  0 in-attack !
     sees-fiona @ 0= if  chase-start exit  then
     d-her 100e f> if  stalk-act far-stalk-wait wait# hold-for
     else  near-seen? if  stand-watch  0 hold-t !  else  rnd 100e f* ric-back-or-hold  then  then
@@ -314,9 +314,11 @@ create riccardo-acts  ' flurry-start , ' lunge-start ,
     else
         tint-phase f@ fcos 4e f*  rnd 10e f* f+  deg>rad  tint-phase f@ f+ angle-wrap tint-phase f!
     then ;
+100 constant alerted-hits   600 constant alerted-t
 : kind37-frame ( -- )
-    hits @ 100 < if  cond @ hurt-cond = if  well-cond cond !  then
-    else  cond @ hurt-cond <> cond @ down-cond <> and if  hurt-cond cond !  then  then
+    hits @ alerted-hits < if  cond @ hurt-cond = if  well-cond cond !  0 growl-after !  0 hurt-t !  then
+    else  alerted-t hurt-t !
+        struck-or-down? if  0 growl-after !  else  hurt-cond cond !  -1 growl-after !  then  then   \ (his roar due only as he is alerted so)
     cond @ hurt-cond = alt-tables !
     kind37-tint ;
 

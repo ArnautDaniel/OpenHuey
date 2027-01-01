@@ -400,3 +400,9 @@ none of calm / followed / chased - before the first is told - dropped a cell of 
   (after coming out). Checked in `test_run.fs`.
 - **The leap's rise** (`scripted.fs`): scaled only when the motion's event bit 2 asks for it.
 - **The pounce's bite** (`st-leap-bite`): from his mouth's place forward, as the original.
+
+**Third sweep, 2027-01.** Against hewie.c: the alert to a stalker in his room wants nothing between them
+(`clear-way?`, Actor_CanWalkBetween), and so does his going back to her after a fetch; standing in a
+cutscene he steps off from whoever is right by him - her, the stalker, one of the cast - not only her, down or
+not; drawing the stalker off he picks an exit the stalker may pass too (`flee-exit`'s both); coming in from out of
+sight his $77 animation is kept.

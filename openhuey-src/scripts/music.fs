@@ -45,7 +45,10 @@ $FF constant no-track
 \ original's 100 log10 v tenths of a dB - the square root of v as an amplitude ----
 : bgm-volume ( -- )  bgm-fade f@ bgm-level f@ f* bgm-duck f@ f* 0e fmax 1e fmin fsqrt music-volume! ;
 : bgm-start ( -- )  bgm-req @ dup bgm-cur !  bgm-track bgm-pause @ music-play drop ;
+: bgm-over? ( -- flag )   \ (a track played once has come to its end: none playing, and wanted again it starts again)
+    bgm-cur @ no-track <>  bgm-cur @ bgm-req @ = and  music-playing? 0= and ;
 : bgm-tick ( -- )
+    bgm-over? if  no-track bgm-cur !  no-track bgm-req !  0e bgm-fade f!  0e bgm-speed f!  then
     false                                                   ( start? )
     bgm-cur @ bgm-req @ <> if
         bgm-req @ no-track = if  -1e 30e f/ bgm-speed f!  else  drop true  1e bgm-fade f!  then
@@ -184,14 +187,15 @@ create lost-lists  lost-1 , lost-2 , lost-3 , lost-4 ,
         2 of  $89 story-flag?  5 6 2 channels  endof
         3 of  $95 story-flag?  dup 0= 3 4 2 channels  5 6 7 3 channels  endof
     endcase ; is stage-chans
-: stalker-in? ( -- flag )  sm-st @ dup 0< if  drop false exit  then  dup alive? if  body?  else  drop false  then ;
+: stalker-loaded? ( -- flag )  sm-st @ dup 0< if  drop false  else  alive?  then ;
+: stalker-in? ( -- flag )  stalker-loaded? if  sm-st @ body?  else  false  then ;
 : st-dist ( F: -- d | -1 )   \ (how far she is on foot - else straight - from him; not in her room: -1)
     stalker-in? 0= if  -1e exit  then  sm-st @
     sm-st-room @ room-id <> if  drop -1e exit  then
     sm-st-reach f@ f0< 0= if  drop sm-st-reach f@ exit  then
     body-at  fiona-id body-at vec-dist ;
-: chase-step ( -- step | 0 )   \ (MusicDir_ChaseStep: 0 with no stalker in the game; not in her room: the last)
-    stalker-in? 0= if  0 exit  then
+: chase-step ( -- step | 0 )   \ (MusicDir_ChaseStep: 0 with no stalker loaded; off stage or not in her room: the last)
+    stalker-loaded? 0= if  0 exit  then
     st-dist  fdup f0< if  fdrop 1e9  then  {: F: d :}
     chase-steps  begin  dup step-upto @ dup 0> swap s>f d f<= and  while  /chase-step +  repeat ;
 : chase-by-distance ( -- )   \ (MusicDir_ChaseTrack: its flagged channels bent by the step too)

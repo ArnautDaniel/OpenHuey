@@ -182,7 +182,7 @@ $20 constant object-x   $24 constant object-y   $28 constant object-z   \ (a roo
     then  loop ;
 : stone-frame ( -- )   \ (Thing08_Frame: armed, wherever it lies, a noise the stalker hears - $4F - and gone)
     age 450 < if  here? if  kick  then  exit  then
-    here? if  0 thing-sound  3 $10 $10 $10 $80  at vec@  burst  $4F stone-tri heard-at
+    here? if  0 thing-sound  at vec@ stone-puffs  $4F stone-tri heard-at
     else  heard-next-door  $4F heard  then  gone ;
 \ the doll and Debilitas (Thing03_StalkerCheck): only him - kinds 2 6 7 $1B (his cast ids) - and in its room
 $1F constant doll-noise

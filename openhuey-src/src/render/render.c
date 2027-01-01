@@ -38,7 +38,7 @@ void render_look_tick(void) {
         return;
     }
     if (l->bloom_mode == 2) {
-        x = &l->bloom[3];   /* the alpha (red stays) */
+        x = &l->bloom[3];   /* the alpha, red with it */
         step = 16.0f / 256.0f;
         lo = 128.0f / 256.0f;
         hi = 192.0f / 256.0f;
@@ -56,7 +56,9 @@ void render_look_tick(void) {
         *x = lo;
         l->bloom_phase = 0;
     }
-    if (l->bloom_mode != 2) {
+    if (l->bloom_mode == 2) {
+        l->bloom[0] = l->bloom[3] * 2.0f;   /* (0x80 .. 0xC0, of 0x80: ScreenBlend_Update adds 0x10000010) */
+    } else {
         l->bloom[1] = l->bloom[2] = l->bloom[0];
         l->bloom[3] = l->bloom[0] / 2.0f;   /* (its alpha moves with it: 0x20 .. 0x80) */
     }

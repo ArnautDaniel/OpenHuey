@@ -344,11 +344,14 @@ create fs-a /vec allot  create fs-b /vec allot
     own-b @ 0< if  na 0> if  own-a @ route! drop  then  exit  then
     own-b @ route! {: nb :}   \ (his route there now: the shorter kept)
     na 0> if  nb 0> 0=  nb na > or if  own-a @ route! drop  then  then ;
+\ heading for her out of sight, the summoner's countdown run out: he gives her up and waits about -
+\ kept away from her so, the summoner takes him (Pursuer_ModesSearching's mode 1; not in the run)
+: time-up? ( -- flag )  cool-left @ 0=  hewie-played? 0= and ;
 : modes-away ( -- )
     down-waits? if  exit  then
     my-mode @ case
         after-her of  heading  my-mode @ after-her = if  tick-down if  heading-for-her mode!  lead-trailing  then  then  endof
-        heading-for-her of  heading  endof
+        heading-for-her of  time-up? if  waiting-about mode!  else  heading  then  endof
         searching of  route-over? if  away-search @ if  -1 away-search +!
                   else  hewie-played? if  next-to-hers? 0= if  -1 hunting-dog !  heading-for-her mode!  heading  then   \ (the run: nothing
                   else  waiting-about mode!  then  then  then  endof   \ near her - after Hewie instead)

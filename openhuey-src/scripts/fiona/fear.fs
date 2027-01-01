@@ -71,8 +71,9 @@ create mouth /vec allot
     her-wall-side @ -1 = if  fover f0< if  0  else  1  then  her-wall-side !  then
     fswap fdrop  her-wall-side @ if  her-yaw f@ f+  else  her-yaw f@ fswap f-  then  angle-wrap her-yaw f! ;
 create probe /vec allot  create up-was /vec allot  variable up-tri
+fvariable probe-yaw   \ (the way the point 4 ahead lies: kept from her turn, though the turn be undone)
 : probe-ok? ( -- flag )   \ (the point 4 ahead of her reached straight over her floor: Actor_TriTo)
-    her-yaw f@ 4e probe her-at vec-ahead  her-tri @ her-at probe blocked-floor v-walk 0< 0= ;
+    probe-yaw f@ 4e probe her-at vec-ahead  her-tri @ her-at probe blocked-floor v-walk 0< 0= ;
 : getting-up ( -- )   \ (Fiona_StateSpecialEntry)
     settled? if
         anim@ lying-anim = if
@@ -83,7 +84,7 @@ create probe /vec allot  create up-was /vec allot  variable up-tri
     root-step {: F: rx rz :}
     rz f0> dup if   \ (turned toward the stick - not where 4 ahead can't be got to)
         her-yaw f@  her-yaw f@ her-heading f@ rz 10e f* deg>rad turn-toward fdrop her-yaw f!
-        probe-ok? if  fdrop  else  her-yaw f!  then
+        her-yaw f@ probe-yaw f!  probe-ok? if  fdrop  else  her-yaw f!  then
     then
     root-turn fdrop fdrop fdrop  her-yaw f@ her-heading f!
     up-was her-at vec-copy  her-tri @ up-tri !
@@ -100,9 +101,9 @@ create probe /vec allot  create up-was /vec allot  variable up-tri
     8 0 do  i exit-area dup area-count < if  her-pos area-in? if  true unloop exit  then  else  drop  then  loop  false ;
 : fallen ( -- )
     ended? if  lie-down exit  then
-    her-fall-turn @ -1 = if  root-move
+    her-fall-turn @ -1 = if  blocked-floor 1 or root-move-within   \ (navMask |= 1: nor into a doorway)
     else
-        root-step her-fall-yaw f@ rotate-by move-by
+        root-step her-fall-yaw f@ rotate-by blocked-floor 1 or move-within
         her-fall-turn @ 0= if
             her-yaw f@ her-fall-yaw f@ 20e deg>rad turn-toward f0= if  1 her-fall-turn !  then  her-yaw f!
         then

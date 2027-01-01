@@ -169,7 +169,7 @@ defer out-cancelled ( -- )   ' noop is out-cancelled      \ (his way out given u
 : chase-step ( -- )   \ (the step while after her)
     my-path path-left? if  walk-stride drop  else  fiona body-at turn-rate turn-to fdrop  then
     toward-her ;
-: chase-start ( -- )  after-her-act action-look!  no-search search-phase !  ['] chase-step step!  toward-her ;
+: chase-start ( -- )  0 in-attack !  after-her-act action-look!  no-search search-phase !  ['] chase-step step!  toward-her ;
 defer chase-begin ( -- )   ' chase-start is chase-begin   \ (seeing her: stalker.chase)
 defer chasing? ( -- flag )   ' false is chasing?
 defer lost-her ( -- )   ' chase-start is lost-her
